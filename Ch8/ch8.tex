@@ -1,1 +1,13 @@
 \chapter{Conclusiones y trabajo a futuro}
+
+\section{Conclusiones de Trabajo Terminal I}
+
+En esta primera etapa se cumplieron los objetivos planteados para ella: la fundamentación, el análisis y el diseño. Se fundamentó General Game Playing con su historia, las tres generaciones de agentes y las alternativas a GDL, y se definió la información perfecta a partir de la observación, la indistinguibilidad y los conjuntos de información. Con esas bases se construyó el modelo formal $\Gamma$, que une todo el trabajo: el lenguaje lo describe, el intérprete lo construirá en memoria y el motor solo lo consultará.
+
+Se adoptó GDL con \texttt{base} e \texttt{input} y se precisaron sus unidades léxicas, palabras reservadas, gramática y semántica, junto con un catálogo de descripciones defectuosas para probar el intérprete. La descripción del Gato, de 31 sentencias, quedó escrita y verificada sobre los 5\,478 estados alcanzables, como se detalla en el Capítulo~\ref{ch:analisis}. Además se eligió el método de búsqueda, se diseñó la arquitectura con su flujo completo, se elaboraron cinco prototipos de interfaz y se fijó cómo se evaluará el sistema.
+
+El intérprete, el generador de estados y el motor de decisión todavía no están implementados, por lo que no hay resultados experimentales del agente.
+
+\section{Trabajo a futuro: Trabajo Terminal II}
+
+En la segunda etapa se programará lo diseñado. Primero, el intérprete de GDL en Java, probado con el juego de la resta, el Gato y las descripciones defectuosas (y con Rastro, como extra, si hay tiempo); después, el modelo y el generador de estados, verificados sobre los 5\,478 estados del Gato, y el motor de decisión con poda alfa-beta y la heurística de movilidad. Luego se escribirá \texttt{ajedrez.gdl}, contrastado con \textit{python-chess}, y la interfaz en Python con Tkinter. Al final se harán los experimentos, incluidas las veinte partidas contra Stockfish, y se entregarán el reporte de pruebas y el manual de usuario. Con esos datos se responderá hasta dónde llega un agente que solo conoce las reglas que se le entregan.

@@ -11,17 +11,35 @@ Estos avances tienen distintos alcances de generalidad. Deep Blue se diseñó pa
 
 Para atacar esta limitación, a partir de 2005 la Universidad de Stanford y la \textit{Association for the Advancement of Artificial Intelligence} (AAAI) impulsaron la línea de investigación conocida como \textit{General Game Playing} (GGP) \cite{Genesereth2005GGP, GeneserethThielscher2014}. Aquí el objetivo ya no es construir el mejor programa para un juego concreto, sino un agente que reciba la descripción formal de un juego que nunca ha visto y lo juegue bien, sin apoyarse en algoritmos o heurísticas escritos para ese dominio \cite{Love2008GDL}. El trabajo de fondo pasa así del programador al agente, que debe interpretar la lógica del juego, armar sus propias representaciones internas y decidir en tiempo real.
 
+La Figura~\ref{fig:v4_hitos_juegos} recorre en una línea de tiempo los hitos de los programas de juego.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=457bp]{v4/hitos_juegos.png}
+\caption{Hitos de los programas de juego, de 1928 a 2018.}
+\label{fig:v4_hitos_juegos}
+\end{figure}
+
+La Figura~\ref{fig:v4_generalidad} contrasta tres formas de generalidad; la propuesta de este trabajo corresponde al panel (c).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=452bp]{v4/generalidad.png}
+\caption{Tres formas de generalidad en programas de juego.}
+\label{fig:v4_generalidad}
+\end{figure}
+
 \section{Planteamiento del problema}
 
 Los agentes de juego tradicionales dependen demasiado de las reglas del entorno para el que fueron escritos. Sus estructuras de datos se diseñan a la medida del tablero y sus funciones heurísticas incorporan conocimiento empírico del dominio, como el valor relativo de las piezas en el ajedrez o tablas de posiciones ganadoras calculadas de antemano.
 
 En General Game Playing el agente tiene que manejar el espacio de estados $\mathcal{S}$ de cualquier juego que le toque, sin saber de antemano cómo funciona. Desde la teoría de juegos, un juego de información perfecta se modela con una tupla formal: los jugadores, los estados válidos, las acciones permitidas, la función de transición y las utilidades terminales. El problema es el tamaño. Las configuraciones posibles crecen de forma exponencial y a veces ni siquiera se pueden recorrer completas.
 
-Un ejemplo permite distinguir las configuraciones representables de las que satisfacen restricciones. Para las ocho damas se considerarán aquí \textbf{configuraciones completas}: un vector $v=(v_1,\dots,v_8)$ indica la fila de la dama en cada columna de un tablero de $8\times8$. El espacio de representación es $\mathcal S_{\text{rep}}=\{0,\dots,7\}^8$, con $8^8=16\,777\,216$ elementos. Si se exige además una dama por fila, el subconjunto $\mathcal S$ contiene las $8!=40\,320$ permutaciones. Las soluciones $\mathcal S_{\text{solución}}\subset\mathcal S$ satisfacen también $|v_i-v_j|\ne|i-j|$ para $i\ne j$, evitando ataques diagonales. Son $92$ configuraciones \cite{GoogleNQueens}; al agruparlas por rotaciones y reflexiones del cuadrado se obtienen $12$ clases. Esta convención clasifica configuraciones completas; no define los estados parciales ni las transiciones de un algoritmo de colocación. En el agente propuesto, las restricciones del dominio deberán proceder de la descripción externa.
+Un ejemplo permite distinguir las configuraciones representables de las que satisfacen restricciones. Para las ocho damas se considerarán aquí \textbf{configuraciones completas}: un vector $v=(v_1,\dots,v_8)$ indica la fila de la dama en cada columna de un tablero de $8\times8$. El espacio de representación es $\mathcal S_{\text{rep}}=\{0,\dots,7\}^8$, con $8^8=16\,777\,216$ elementos. Si se exige además una dama por fila, el subconjunto $\mathcal S$ contiene las $8!=40\,320$ permutaciones. Las soluciones $\mathcal S_{\text{solución}}\subset\mathcal S$ satisfacen también $|v_i-v_j|\ne|i-j|$ para $i\ne j$, evitando ataques diagonales. Son $92$ configuraciones \cite{GoogleNQueens}; al agruparlas por rotaciones y reflexiones del cuadrado se obtienen $12$ clases. En el agente propuesto, las restricciones del dominio deberán proceder de la descripción externa.
 
-En Ajedrez deben distinguirse el espacio de posiciones y el árbol de variantes. Shannon estimó un orden de $10^{43}$ configuraciones de piezas mediante un conteo combinatorio y un orden de $10^{120}$ variantes bajo supuestos de ramificación y duración medias \cite{Shannon1950}. No son un censo exacto de posiciones legales alcanzables ni del árbol completo. Estas estimaciones ilustran por qué el agente deberá generar sucesores a solicitud y decidir bajo límites de búsqueda, en vez de enumerar todo el espacio.
+En Ajedrez deben distinguirse el espacio de posiciones y el árbol de variantes. Shannon estimó un orden de $10^{43}$ configuraciones de piezas mediante un conteo combinatorio y un orden de $10^{120}$ variantes bajo supuestos de ramificación y duración medias \cite{Shannon1950}. Estas estimaciones ilustran por qué el agente deberá generar sucesores a solicitud y decidir bajo límites de búsqueda, en vez de enumerar todo el espacio.
 
-El problema que atiende este Trabajo Terminal es cómo construir una arquitectura desacoplada, basada en reglas externas y en un intérprete, para reconocer acciones legales, aplicar transiciones y seleccionar jugadas bajo un presupuesto de búsqueda. Al cargar otro juego cambiarán la descripción y el modelo derivado de ella, conservando el código del núcleo. La calidad de las decisiones se estudiará con las métricas propuestas, sin anticipar fuerza competitiva ni optimalidad con búsqueda limitada.
+El problema que atiende este Trabajo Terminal es cómo construir una arquitectura desacoplada, basada en reglas externas y en un intérprete, para reconocer acciones legales, aplicar transiciones y seleccionar jugadas bajo un presupuesto de búsqueda. Al cargar otro juego cambiarán la descripción y el modelo derivado de ella, conservando el código del núcleo. La calidad de las decisiones se estudiará con las métricas propuestas.
 
 \begin{figure}[H]
 \centering
@@ -55,7 +73,7 @@ El problema que atiende este Trabajo Terminal es cómo construir una arquitectur
 % Panel inferior: GGP
 \node[file, below=1.6cm of spec_rules, text width=3.8cm] (ggp_file) {
     \textbf{Archivo de Reglas Externo}\\
-    \scriptsize GDL / subconjunto / DSL por definir\\
+    \scriptsize GDL\\
     \textit{Gato y Ajedrez}
 };
 \node[box, fill=teal!8, draw=teal!70!black, right=0.6cm of ggp_file, text width=2.6cm] (ggp_interp) {
@@ -64,7 +82,7 @@ El problema que atiende este Trabajo Terminal es cómo construir una arquitectur
 };
 \node[engine, right=0.6cm of ggp_interp, text width=2.8cm] (ggp_engine) {
     \textbf{Motor de Búsqueda}\\
-    \scriptsize Minimax / alfa-beta / MCTS (por seleccionar)
+    \scriptsize Minimax con poda alfa-beta
 };
 \node[action, right=0.6cm of ggp_engine, text width=2.2cm] (ggp_out) {
     \textbf{Acción Seleccionada}\\
@@ -82,6 +100,15 @@ El problema que atiende este Trabajo Terminal es cómo construir una arquitectur
 \label{fig:comparativa_arquitectura_ggp}
 \end{figure}
 
+La Figura~\ref{fig:v4_tamanos} compara en escala logarítmica los tamaños mencionados; cada marca del eje multiplica la cantidad por $10^{20}$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=450bp]{v4/tamanos.png}
+\caption{Comparación de tamaños en escala logarítmica. Las cifras de Ajedrez son estimaciones de Shannon.}
+\label{fig:v4_tamanos}
+\end{figure}
+
 \section{Justificación}
 
 El punto de partida de este trabajo es una incomodidad concreta: casi todos los agentes de juego quedan atados a un solo dominio. Tanto en la industria como en la academia lo habitual es dejar fijos, dentro del código fuente, las reglas, el tablero y las mecánicas. Un General Game Player que no dependa del dominio ofrece otra salida, porque el mismo programa se reutiliza con juegos distintos.
@@ -91,6 +118,15 @@ Lo distintivo de la propuesta es que el agente no sabe nada de ningún juego. No
 Desde la Ingeniería en Sistemas Computacionales, el desarrollo reúne varias áreas. Hace falta teoría de lenguajes formales y autómatas para diseñar el análisis léxico, sintáctico y semántico del intérprete de reglas; también modelado matemático y estructuras de datos eficientes para guardar en memoria espacios de estados enormes; y, por último, algoritmos de decisión adversarial, tanto clásicos como modernos, como Minimax con poda alfa-beta y Monte Carlo Tree Search (MCTS).
 
 La viabilidad del proyecto se plantea dentro del ciclo anual de Trabajo Terminal en la Escuela Superior de Cómputo del Instituto Politécnico Nacional, con un alcance académico y búsqueda acotada. Se propone comprobar la reutilización de una arquitectura modular que procese reglas declarativas; igualar los resultados publicados de sistemas de aprendizaje profundo queda fuera de este alcance.
+
+La Figura~\ref{fig:v4_justificacion} resume el cambio propuesto: las reglas pasan del código fuente a archivos externos que lee un mismo motor.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=417bp]{v4/justificacion.png}
+\caption{De reglas escritas en el código a reglas en archivos externos.}
+\label{fig:v4_justificacion}
+\end{figure}
 
 \section{Objetivos}
 
@@ -108,41 +144,86 @@ Diseñar e implementar un General Game Player (GGP) para juegos de información 
     \item Evaluar el desempeño táctico del agente en ajedrez mediante partidas contra un motor especializado con ELO configurable, y obtener métricas como tasa de victorias, longitud de las partidas y tiempo de respuesta por jugada.
 \end{enumerate}
 
+La Figura~\ref{fig:v4_objetivos} muestra la secuencia de los cinco objetivos específicos.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=419bp]{v4/objetivos.png}
+\caption{Secuencia de los objetivos específicos.}
+\label{fig:v4_objetivos}
+\end{figure}
+
 \section{Alcance y limitaciones}
 
 Este Trabajo Terminal se limita a juegos que cumplen cuatro condiciones a la vez: información perfecta (el estado completo de la partida y el historial de jugadas son conocidos por todos los participantes en todo momento), estados y acciones discretos, dinámica determinista, es decir, sin azar, y turnos que se alternan de forma secuencial. Con esta frontera el esfuerzo se concentra en el lenguaje de reglas, el intérprete y los algoritmos de búsqueda general, sin sumar la complejidad de los modelos probabilísticos ni de los conjuntos de información parcialmente observables.
 
-Elegimos dos casos que se parecen poco entre sí. El Gato (\textit{Tic-Tac-Toe}) es tan pequeño que puede revisarse entero, y por eso ahí es posible comprobar de forma analítica que el intérprete y las transiciones funcionan bien. El Ajedrez está en el otro extremo: con tantas jugadas posibles y una táctica tan profunda, muestra qué le pasa al motor cuando el problema es grande.
+\subsection{Requisitos de los juegos de entrada}
+\label{subsec:requisitos_juegos_entrada}
 
-La validación no buscará superar en fuerza de juego a motores especializados como Stockfish, un motor libre y de código abierto para Ajedrez \cite{StockfishOfficial}. Tampoco se propone reproducir el entrenamiento profundo de AlphaZero o Student of Games \cite{Silver2018AlphaZero, Schmid2023StudentOfGames}. Los recursos empleados para entrenar esos sistemas y los de su ejecución posterior son aspectos diferentes; aquí se estudiará la generalidad operativa mediante reglas externas y búsqueda acotada, sin atribuir al prototipo un desempeño aún no medido.
+Un juego se admitirá como entrada del sistema solo si cumple los siguientes requisitos:
+
+\begin{enumerate}
+    \item Está descrito en GDL con las declaraciones \texttt{base} e \texttt{input}, y la descripción es válida en sentido léxico, sintáctico y estático (Capítulo~\ref{ch:analisis}).
+    \item Es de información perfecta, determinista, de estados y acciones discretos, y de turnos alternados; el rol que no tiene el turno solo dispone de \texttt{noop}.
+    \item Tiene exactamente dos roles y es de suma constante: en todo estado terminal, las utilidades de ambos suman 100. Esta restricción proviene de la búsqueda Minimax con poda alfa-beta adoptada en el diseño.
+    \item Está bien formado (Definición~\ref{def:gdl_bien_formado}): toda partida termina, en cada estado alcanzable no terminal cada rol tiene al menos una acción legal, cada estado terminal asigna exactamente una utilidad a cada rol y cada rol tiene alguna forma de obtener la utilidad máxima.
+\end{enumerate}
+
+El sistema supone que las descripciones de entrada están bien formadas y la responsabilidad de que lo estén recae en su autor, porque comprobarlo exige en general explorar todos los estados alcanzables. Se prevé rechazar al cargar las descripciones que no superen la validación estática y reportar las violaciones que se detecten durante una partida. No se garantiza el comportamiento del agente ante juegos que incumplan estos requisitos.
+
+\subsection{Casos de validación y límites}
+
+Elegimos dos casos que se parecen poco entre sí. El Gato (\textit{Tic-Tac-Toe}) es tan pequeño que puede revisarse entero, y por eso ahí es posible comprobar de forma analítica que el intérprete y las transiciones funcionan bien. El Ajedrez está en el otro extremo: con tantas jugadas posibles y una táctica tan profunda, muestra qué le pasa al motor cuando el problema es grande. Como requisito extra, que se desarrollará solo si hay tiempo y no forma parte de los compromisos del protocolo, se propone Rastro, un juego propio descrito en la Sección~\ref{subsec:rastro}.
+
+La validación no buscará superar en fuerza de juego a motores especializados como Stockfish, un motor libre y de código abierto para Ajedrez \cite{StockfishOfficial}. Tampoco se propone reproducir el entrenamiento profundo de AlphaZero o Student of Games \cite{Silver2018AlphaZero, Schmid2023StudentOfGames}. Aquí se estudiará la generalidad operativa mediante reglas externas y búsqueda acotada.
+
+\section{Cambios respecto al protocolo registrado}
+\label{sec:cambios_protocolo}
+
+El análisis y el diseño realizados en Trabajo Terminal I llevaron a modificar tres decisiones planteadas en el protocolo 2027-A178. El objetivo general se mantiene: un agente que juegue a partir de reglas externas, sin modificar su núcleo para cada juego.
+
+\textbf{Lenguaje de descripción.} El protocolo planteaba crear un formato de archivo nuevo. Tras considerar GDL completo, un subconjunto y un lenguaje de dominio específico propio, se adopta GDL con las declaraciones \texttt{base} e \texttt{input}, porque cuenta con una especificación pública, una semántica precisa y descripciones de terceros con las que probar el intérprete. El primer objetivo específico se mantiene y se atiende al documentar la sintaxis, la gramática y la semántica del formato adoptado.
+
+\textbf{Motor de decisión.} El protocolo describía un motor que aprendería jugando contra sí mismo. Se propone una búsqueda Minimax con poda alfa-beta, profundización iterativa y una heurística de movilidad. Este método no requiere una etapa de entrenamiento para cada juego, no usa azar, permite contrastar sus decisiones con la solución exacta del Gato y facilita medir su costo. En consecuencia, el agente no aprenderá entre partidas.
+
+\textbf{Evaluación en Ajedrez.} El protocolo preveía un oponente humano que replicara las jugadas históricas de un Gran Maestro. Una partida histórica deja de poder reproducirse en cuanto el agente elige una jugada distinta. Por ello se proponen 30 problemas tácticos de primera jugada y veinte partidas contra Stockfish 16 configurado a 1500 Elo, que pueden repetirse en las mismas condiciones.
 
 \section{Metodología y planeación del desarrollo}
 \label{sec:metodologia_planeacion}
 
-La metodología y el calendario de trabajo se tomarán del protocolo del TT 2027-A178, en particular de sus apartados de productos esperados, metodología y cronograma \cite{ProtocoloTT2027A178}. Se conservarán las actividades, los responsables y los meses allí establecidos. Para facilitar el seguimiento, se propone complementar esa base con entregables verificables, dependencias y evidencias de aceptación. Estos criterios operativos se distinguirán de los compromisos del protocolo y no se interpretarán como resultados ya obtenidos.
+La metodología y el calendario de trabajo se basan en el protocolo del TT 2027-A178, en particular de sus apartados de productos esperados, metodología y cronograma \cite{ProtocoloTT2027A178}. Se mantienen las actividades, los responsables y los meses allí establecidos. Para facilitar el seguimiento, se propone complementar esa base con entregables verificables, dependencias y evidencias de aceptación.
 
 \subsection{Enfoque iterativo e incremental}
 
 El desarrollo se organizará mediante ciclos de trabajo en los que se definirá un objetivo acotado, se elaborará un entregable y se revisará su correspondencia con las reglas y el modelo formal del juego. Las observaciones de cada revisión se utilizarán para ajustar el siguiente ciclo. De esta manera, la integración del sistema se realizará de forma gradual y permitirá identificar inconsistencias entre la descripción de reglas, la interpretación del estado y la selección de acciones.
 
-En cada ciclo se propone registrar la versión del entregable, las comprobaciones realizadas y las limitaciones pendientes. Una actividad se considerará concluida únicamente cuando exista evidencia revisable de su cumplimiento. La presencia de una actividad en el cronograma, por sí sola, no acreditará su ejecución ni un porcentaje de avance.
+En cada ciclo se propone registrar la versión del entregable, las comprobaciones realizadas y las limitaciones pendientes. Una actividad se considerará concluida únicamente cuando exista evidencia revisable de su cumplimiento.
 
 \subsection{Etapas de desarrollo}
 
-Se recuperarán las cuatro etapas metodológicas del protocolo \cite{ProtocoloTT2027A178}:
+El desarrollo se organiza en las cuatro etapas metodológicas del protocolo \cite{ProtocoloTT2027A178}:
 
 \begin{enumerate}
-    \item \textbf{Diseño del lenguaje de descripción de reglas.} Se definirán la sintaxis, la gramática y la semántica necesarias para expresar estados, acciones, transiciones y condiciones terminales. La elección entre GDL completo, un subconjunto o un DSL propio deberá documentarse antes de cerrar la especificación.
+    \item \textbf{Diseño del lenguaje de descripción de reglas.} Se utilizará GDL con las declaraciones \texttt{base} e \texttt{input}; se documentarán la sintaxis, la gramática y la semántica necesarias para expresar estados, acciones, transiciones y condiciones terminales. La elección del lenguaje se documenta en los Capítulos~\ref{ch:analisis} y~\ref{ch:diseno}.
     \item \textbf{Construcción del módulo intérprete.} Se desarrollará y validará el procesamiento del archivo de reglas y la representación interna del juego. Se verificará que las consultas de legalidad, transición y terminalidad correspondan a la especificación definida.
     \item \textbf{Implementación del agente.} Se desarrollará la toma de decisiones sobre el modelo que exponga el intérprete. La selección de algoritmos, las funciones heurísticas y los presupuestos de búsqueda se documentarán sin introducir reglas particulares de Gato o Ajedrez dentro del núcleo de decisión.
     \item \textbf{Integración y validación experimental.} Se integrarán el intérprete, el modelo del juego y el agente. Se prepararán los archivos de los dos dominios y se ejecutarán los experimentos que se definan para comprobar legalidad, funcionamiento y desempeño bajo condiciones reproducibles.
 \end{enumerate}
 
-Estas etapas expresarán dependencias de trabajo y podrán revisitarse durante las iteraciones. No implicarán que se deba enumerar en memoria la totalidad del espacio de estados de Ajedrez ni que el agente seleccione una jugada óptima cuando la búsqueda sea limitada.
+Estas etapas expresarán dependencias de trabajo y podrán revisitarse durante las iteraciones.
+
+La Figura~\ref{fig:v4_etapas} presenta las cuatro etapas y su revisión iterativa.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=443bp]{v4/etapas.png}
+\caption{Etapas de desarrollo, que podrán revisitarse durante las iteraciones.}
+\label{fig:v4_etapas}
+\end{figure}
 
 \subsection{Productos esperados}
 
-Se conservarán los cinco productos establecidos en el protocolo \cite{ProtocoloTT2027A178}:
+Los productos esperados son los cinco establecidos en el protocolo \cite{ProtocoloTT2027A178}:
 
 \begin{enumerate}
     \item \textbf{Código fuente del General Game Player:} incluirá el intérprete del archivo de reglas y el motor algorítmico del agente.
@@ -154,7 +235,7 @@ Se conservarán los cinco productos establecidos en el protocolo \cite{Protocolo
 
 \subsection{Matriz de seguimiento y evidencias propuestas}
 
-La Tabla \ref{tab:seguimiento_desarrollo} relaciona las etapas con sus entregables y dependencias. Las evidencias de aceptación son una propuesta operativa para el seguimiento; no se atribuyen literalmente al protocolo ni constituyen pruebas ya realizadas. Los umbrales cuantitativos se definirán al diseñar los experimentos.
+La Tabla \ref{tab:seguimiento_desarrollo} relaciona las etapas con sus entregables y dependencias. Las evidencias de aceptación son una propuesta operativa para el seguimiento. Los umbrales cuantitativos propuestos se reúnen en la Tabla~\ref{tab:umbrales_evaluacion}.
 
 \begingroup
 \small
@@ -194,7 +275,7 @@ La Tabla \ref{tab:seguimiento_desarrollo} relaciona las etapas con sus entregabl
 \subsection{Diseño de la evaluación: métricas y muestra}
 \label{subsec:evaluacion_propuesta}
 
-Se propone evaluar la corrección de las reglas, la calidad de decisión, el costo de búsqueda y la generalidad operativa de la arquitectura de la Sección~\ref{sec:arquitectura_propuesta}. Se documentarán los casos, las referencias de comparación y el procedimiento antes de realizar las mediciones. Este diseño complementará los objetivos existentes y mantendrá pendiente el acuerdo sobre el experimento definitivo de Ajedrez. Las posiciones funcionales y los problemas de primera jugada serán comprobaciones complementarias: no sustituirán las partidas contra un motor con ELO configurable previstas en el objetivo específico. Su motor, nivel, número de partidas y presupuesto continuarán pendientes de acuerdo.
+Se propone evaluar la corrección de las reglas, la calidad de decisión, el costo de búsqueda y la generalidad operativa de la arquitectura de la Sección~\ref{sec:arquitectura_propuesta}. Se documentarán los casos, las referencias de comparación y el procedimiento antes de realizar las mediciones. Las posiciones funcionales y los problemas de primera jugada complementarán veinte partidas contra Stockfish 16 configurado a 1500 Elo, diez con cada color y un presupuesto de 1000 ms por jugada. Se registrarán victorias, empates, derrotas, longitud y tiempo de respuesta.
 
 \subsubsection{Métricas y procedimiento de medición}
 
@@ -244,7 +325,16 @@ donde $N_k$ será el número de casos evaluados del indicador $k$ y $C_k$ el nú
 \end{longtable}
 \endgroup
 
-Para Ajedrez se podrá utilizar una implementación independiente, como \textit{python-chess}, para contrastar movimientos, sucesores y condiciones terminales \cite{PythonChessCore}. Su uso como referencia de pruebas no sustituirá las consultas del intérprete propuesto. Se fijarán su versión y las reglas comparadas. Se propone exigir coincidencia del 100\,\% en los casos funcionales incluidos; esta condición no demostrará corrección fuera del banco. Los umbrales de calidad y tiempo se justificarán después del piloto.
+Para Ajedrez se podrá utilizar una implementación independiente, como \textit{python-chess}, para contrastar movimientos, sucesores y condiciones terminales \cite{PythonChessCore}. Se fijarán su versión y las reglas comparadas. Se propone exigir coincidencia del 100\,\% en los casos funcionales incluidos. Los umbrales de calidad y tiempo se proponen en la Tabla~\ref{tab:umbrales_evaluacion}; el piloto servirá para comprobar que son viables antes de las mediciones definitivas.
+
+La Figura~\ref{fig:v4_comparacion} muestra cómo se contrastará cada caso de prueba con una referencia independiente.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=317bp]{v4/comparacion.png}
+\caption{Comparación de cada caso de prueba con una referencia independiente.}
+\label{fig:v4_comparacion}
+\end{figure}
 
 \subsubsection{Selección de la muestra y de los casos}
 
@@ -252,9 +342,18 @@ En Gato se propone una revisión exhaustiva de los estados alcanzables desde el 
 
 Para Ajedrez se propone un banco piloto de \textbf{60 posiciones funcionales}, organizado inicialmente en seis familias de diez casos: movimientos y capturas, jaques y clavadas, enroques, promociones, captura al paso y terminalidad. Cada caso tendrá una familia principal; se cubrirán ambos colores y situaciones que admitan o impidan la acción. La composición y el tamaño se ajustarán cuando se acuerden las reglas soportadas.
 
-Se propone además reservar \textbf{30 problemas tácticos para evaluar la primera jugada}, seleccionados por tema y dificultad, con respuestas verificadas. Una fuente posible será la base abierta de Lichess \cite{LichessPuzzles}; se preparará la posición aplicando a su FEN el primer movimiento proporcionado, pues la solución comienza con el segundo. Se documentará por caso el conjunto de primeras jugadas aceptadas, incluidas las alternativas válidas. El piloto y los ajustes de parámetros utilizarán casos distintos de estos 30. El indicador medirá el acierto inicial, sin atribuir la resolución de la secuencia completa.
+Se propone además reservar \textbf{30 problemas tácticos para evaluar la primera jugada}, seleccionados por tema y dificultad, con respuestas verificadas. Una fuente posible será la base abierta de Lichess \cite{LichessPuzzles}; se preparará la posición aplicando a su FEN el primer movimiento proporcionado, pues la solución comienza con el segundo. Se documentará por caso el conjunto de primeras jugadas aceptadas, incluidas las alternativas válidas. El piloto y los ajustes de parámetros utilizarán casos distintos de estos 30. El indicador medirá el acierto inicial.
 
 Las cantidades de 60 y 30 son propuestas exploratorias de cobertura, no tamaños que garanticen representatividad estadística de todo Ajedrez. Cada caso conservará identificador, procedencia, posición, regla evaluada y resultado esperado. Las repeticiones de una misma posición se contabilizarán como ejecuciones y no como nuevas posiciones.
+
+La Figura~\ref{fig:v4_muestra} resume la composición de la muestra propuesta para Ajedrez.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=138bp]{v4/muestra.png}
+\caption{Muestra propuesta para Ajedrez. Son cantidades exploratorias de cobertura.}
+\label{fig:v4_muestra}
+\end{figure}
 
 \subsubsection{Condiciones de comparación y registro}
 
@@ -262,10 +361,73 @@ Las configuraciones se compararán sobre los mismos casos y bajo un presupuesto 
 
 Los registros incluirán caso, configuración, repetición, acción elegida, resultado de la comprobación, tiempo, nodos y motivo de terminación. En calidad de decisión, cada combinación de posición y ejecución será un ensayo; se informarán tanto el número de posiciones distintas como el de ensayos por configuración. Los fallos y agotamientos de tiempo permanecerán en el informe, sin excluirlos del denominador de decisiones. La evidencia de generalidad se limitará a los dominios y reglas efectivamente evaluados.
 
+La Figura~\ref{fig:v4_profundidad} ilustra el conteo: los nodos sombreados fueron expandidos (cuatro expansiones) y la profundidad máxima es de tres medias jugadas.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=186bp]{v4/profundidad.png}
+\caption{Nodos expandidos y profundidad máxima.}
+\label{fig:v4_profundidad}
+\end{figure}
+
+\subsubsection{Umbrales de aceptación}
+
+Las métricas, los casos y los umbrales se fijan antes de medir, y cada respuesta se compara con una referencia independiente que el agente no consulta. La Tabla~\ref{tab:umbrales_evaluacion} reúne los umbrales propuestos.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Umbrales de aceptación propuestos.}
+\label{tab:umbrales_evaluacion}
+\begin{tabularx}{\textwidth}{@{}L{3.6cm} Y@{}}
+\toprule
+\textbf{Aspecto} & \textbf{Umbral} \\
+\midrule
+Corrección de reglas & 100\,\% de coincidencia en los casos incluidos. \\
+Calidad de decisión & Gato: 100\,\% de decisiones óptimas. Ajedrez: acierto superior al de una elección al azar. \\
+Costo de búsqueda & 95\,\% de las jugadas en 1.1~s o menos. \\
+Desempeño contra Stockfish & Sin umbral: se reportarán victorias, empates y derrotas, longitud de las partidas y tiempo. \\
+Generalidad & Núcleo intacto al cambiar de juego. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Los resultados se reportarán por separado. En el Gato, un intérprete que siempre respondiera que la partida no ha terminado acertaría en el 82.5\,\% de los 5\,478 estados alcanzables sin detectar un solo final.
+
 \subsection{Distribución del trabajo y calendario}
 
 Se mantendrá la distribución del protocolo: Sánchez Catarino Edgar se ocupará de la fundamentación del motor, la representación matemática, las reglas y la generación de movimientos, la implementación e integración del agente y el archivo de descripción de Ajedrez. Linares Villegas Gustavo se ocupará del estado del arte y la definición del problema, el diseño de árboles de búsqueda y la función heurística, los experimentos, el análisis estadístico y las conclusiones. Ambos participarán en la redacción de capítulos técnicos y manuales, la revisión final y la preparación de la defensa \cite{ProtocoloTT2027A178}.
 
-Los cronogramas individuales se presentan en el apartado de \hyperref[sec:cronogramas]{Cronogramas}, dentro de Anexos. Se conservará la secuencia de agosto a junio y el sombreado de las actividades del documento base, sin agregar años, fechas de entrega ni porcentajes de avance que no estén confirmados.
+Los cronogramas individuales se presentan en el apartado de \hyperref[sec:cronogramas]{Cronogramas}, dentro de Anexos. Abarcan de agosto a junio y señalan el periodo programado para cada actividad.
 
-Se deberá revisar una dependencia del calendario: los experimentos de Gustavo están previstos para febrero y marzo, mientras que el archivo de Ajedrez de Edgar está previsto para abril. Antes de ejecutar la validación, se determinará qué experimentos podrán realizarse con los recursos disponibles y cuáles requerirán ese archivo. Esta observación no modifica los periodos del protocolo ni supone que ya exista una descripción parcial de Ajedrez.
+El calendario presenta una dependencia: los experimentos están previstos para febrero y marzo, mientras que el archivo de descripción de Ajedrez está previsto para abril. Antes de ejecutar la validación, se determinará qué experimentos podrán realizarse con los recursos disponibles y cuáles requerirán ese archivo.
+
+A la fecha de este reporte, la programación de reglas, prevista en el cronograma de noviembre a enero, todavía no cuenta con una implementación; se realizará en Trabajo Terminal II conforme al diseño aquí descrito.
+
+\subsection{Riesgos del proyecto}
+\label{subsec:riesgos}
+
+La Tabla~\ref{tab:riesgos} reúne los riesgos identificados y las medidas previstas.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Riesgos del proyecto y medidas previstas.}
+\label{tab:riesgos}
+\begin{tabularx}{\textwidth}{@{}Y Y@{}}
+\toprule
+\textbf{Riesgo} & \textbf{Medida prevista} \\
+\midrule
+El intérprete es demasiado lento para buscar en Ajedrez dentro del presupuesto. & Medir el costo de las consultas desde el Gato y optimizar la representación de estados antes de pasar al Ajedrez. \\
+El archivo de Ajedrez, previsto para abril, no está listo para los experimentos de febrero y marzo. & Adelantar su desarrollo o ejecutar primero los experimentos con Gato y reprogramar los de Ajedrez. \\
+La descripción de Ajedrez contiene errores en reglas especiales. & Contrastarla con \textit{python-chess} en el banco de posiciones funcionales. \\
+La heurística de movilidad no distingue buenas jugadas. & Reportar los resultados por separado y documentar el límite del agente general. \\
+El retraso en la programación de reglas comprime las etapas siguientes. & Priorizar intérprete y generador, y revisar el avance en cada ciclo. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Costo estimado}
+\label{subsec:costo}
+
+No se prevé gasto en licencias: el desarrollo se apoya en Java, Python, \textit{python-chess} y Stockfish, de distribución gratuita. Se prevé utilizar equipos de cómputo ya disponibles con las características de la Sección~\ref{subsec:recursos_computo} y, como alternativa, el nivel sin costo de Google Colab; la contratación de servicios de pago en la nube no está contemplada. El costo principal es el tiempo de trabajo de los dos integrantes, que no se cuantifica en términos monetarios.

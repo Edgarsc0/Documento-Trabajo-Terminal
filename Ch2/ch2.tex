@@ -11,7 +11,16 @@ Ese enfoque alcanzó su cima en 1997, cuando Deep Blue venció al campeón mundi
 
 Desde 2016 llegó otro salto, con AlphaGo \cite{Silver2016AlphaGo}, AlphaZero \cite{Silver2018AlphaZero} y MuZero \cite{Schrittwieser2020MuZero}. AlphaZero mostró que bastaban las reglas básicas para dominar el ajedrez, el Shogi y el Go. Lo hizo uniendo la búsqueda en árboles Monte Carlo (MCTS) con redes neuronales profundas entrenadas por autojuego, sin aperturas ni conocimiento humano experto.
 
-En esta revisión se distinguirá la reutilización de un algoritmo de aprendizaje de la interpretación de reglas externas. AlphaZero comparte aprendizaje y búsqueda entre juegos, pero emplea reglas y codificaciones de estados y acciones propias de cada dominio, además de entrenar una instancia por juego \cite{Silver2018AlphaZero}. GGP plantea recibir una descripción formal y razonar sobre ella \cite{Genesereth2005GGP}. Esta comparación precisa el sentido de generalidad que interesa al TT, sin negar la aportación de AlphaZero ni atribuirle una interfaz declarativa que su publicación no propone.
+AlphaZero comparte aprendizaje y búsqueda entre juegos, pero emplea reglas y codificaciones de estados y acciones propias de cada dominio, además de entrenar una instancia por juego \cite{Silver2018AlphaZero}. GGP plantea recibir una descripción formal y razonar sobre ella \cite{Genesereth2005GGP}.
+
+La Figura~\ref{fig:v4_dos_caminos} separa los dos caminos seguidos en el estudio computacional de los juegos.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=417bp]{v4/dos_caminos.png}
+\caption{Motores especializados y agentes generales.}
+\label{fig:v4_dos_caminos}
+\end{figure}
 
 \section{Surgimiento y fundamentos de General Game Playing}
 
@@ -21,9 +30,18 @@ Lo que hizo posible este esquema fue el \textit{Game Description Language} (GDL)
 
 Así transcurre una partida típica de GGP. El agente se conecta a un servidor central, que le manda el archivo de reglas unos minutos antes de empezar. Ese margen lo marca un reloj de preparación (\textit{start clock}) y sirve para procesar la gramática, analizar el juego y armar las representaciones internas. Una vez que arranca la partida, cada turno tiene un reloj de jugada (\textit{play clock}) para explorar el espacio de estados y responder. Con estas condiciones no hay lugar para heurísticas escritas de antemano: el agente tiene que derivar qué movimientos son legales, prever qué provocan y estimar qué tan cerca está del final, todo con la semántica de las reglas que recibió.
 
+La Figura~\ref{fig:v4_partida_ggp} muestra la secuencia de mensajes de una partida típica de GGP.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=199bp]{v4/partida_ggp.png}
+\caption{Secuencia de una partida típica de GGP.}
+\label{fig:v4_partida_ggp}
+\end{figure}
+
 \section{Generaciones y agentes emblemáticos de General Game Playing}
 
-Para organizar esta revisión se agrupan los agentes en tres generaciones expositivas: análisis de reglas, búsqueda por simulación y optimización de la simulación. Esta división servirá para comparar enfoques; no se atribuye a la literatura una taxonomía única ni fronteras cronológicas estrictas. Los trabajos originales sustentan las técnicas descritas \cite{Clune2007ClunePlayer, Schiffel2007Fluxplayer, Finnsson2008CadiaPlayer, Finnsson2012Simulation}.
+Para organizar esta revisión se agrupan los agentes en tres generaciones expositivas: análisis de reglas, búsqueda por simulación y optimización de la simulación. Los trabajos originales sustentan las técnicas descritas \cite{Clune2007ClunePlayer, Schiffel2007Fluxplayer, Finnsson2008CadiaPlayer, Finnsson2012Simulation}.
 
 \subsection{Primera generación: Análisis estático de reglas y Minimax heurístico}
 
@@ -88,7 +106,7 @@ En esa época apareció también una innovación clave en la representación int
 
 La tercera generación se dedicó a pulir el motor de simulación. El objetivo era superar la lentitud de las partidas puramente aleatorias en juegos con espacios de búsqueda inmensos o ramas terminales muy profundas.
 
-Sancho, desarrollado por Steve Draper y Andrew Rose, ganó la competencia internacional de GGP de 2014, según la página de sus autores \cite{DraperRose2014Sancho}. Este antecedente se distinguirá de las técnicas que se describen en publicaciones independientes: MAST utiliza estadísticas históricas de acciones para orientar las simulaciones \cite{Finnsson2008CadiaPlayer}, mientras RAVE reutiliza estimaciones de acciones observadas durante la búsqueda \cite{GellySilver2011RAVE}. Su estudio no implica que ambas técnicas estuvieran presentes en Sancho ni que se implementarán en este TT.
+Sancho, desarrollado por Steve Draper y Andrew Rose, ganó la competencia internacional de GGP de 2014, según la página de sus autores \cite{DraperRose2014Sancho}. En publicaciones independientes se describen otras técnicas de esta etapa: MAST utiliza estadísticas históricas de acciones para orientar las simulaciones \cite{Finnsson2008CadiaPlayer}, mientras RAVE reutiliza estimaciones de acciones observadas durante la búsqueda \cite{GellySilver2011RAVE}.
 
 
 La Figura \ref{fig:cronologia_ggp} resume cómo se pasa de una generación a otra y cómo todas desembocan en los formalismos actuales.
@@ -159,7 +177,7 @@ Para cubrir juegos con azar y con información oculta, Michael Thielscher formal
 
 Ludii se desarrolló en la Universidad de Maastricht bajo la dirección de Cameron Browne y es uno de los avances más notables en la descripción general de juegos de mesa modernos \cite{Browne2020Ludii, Soemers2024Ludii}. En lugar de la lógica de predicados pura de GDL, usa \textit{ludemes}, unidades conceptuales que agrupan información lúdica de alto nivel.
 
-El lenguaje incorpora conceptos de tableros, piezas, movimientos y condiciones de fin. Piette y colaboradores compararon Ludii con un razonador GDL basado en PropNet en los juegos de Tiltyard: reportaron mayor velocidad de simulación para las descripciones y condiciones evaluadas, sin demostrar una superioridad para todo juego o implementación \cite{Browne2020Ludii}. Soemers y colaboradores documentan más de mil descripciones en la biblioteca de su estudio de 2024 \cite{Soemers2024Ludii}; esa cifra corresponde a la publicación, no a un inventario actualizado del sistema.
+El lenguaje incorpora conceptos de tableros, piezas, movimientos y condiciones de fin. Piette y colaboradores compararon Ludii con un razonador GDL basado en PropNet en los juegos de Tiltyard: reportaron mayor velocidad de simulación para las descripciones y condiciones evaluadas \cite{Browne2020Ludii}. Soemers y colaboradores documentan más de mil descripciones en la biblioteca de su estudio de 2024 \cite{Soemers2024Ludii}.
 
 \subsection{Regular Boardgames}
 
@@ -175,9 +193,9 @@ En el campo del aprendizaje automático actual, DeepMind liberó en 2019 la plat
 
 Últimamente la investigación intenta juntar dos cosas: la descripción declarativa de juegos y las técnicas de aprendizaje profundo que transformaron a los motores especializados.
 
-Goldwaser y Thielscher estudiaron el aprendizaje por refuerzo profundo en GGP \cite{Goldwaser2020DRLGGP}. Su modelo recibe valores de nodos de una PropNet y construye automáticamente capas completamente conectadas, con salidas de política y valor por rol. El algoritmo 1 de su artículo determina tamaños de capas a partir de las entradas y acciones; no reproduce la topología de compuertas como una red convolucional. Los autores explican que las convoluciones requieren un orden geométrico que GDL no proporciona necesariamente. El entrenamiento utiliza autojuego y MCTS; se trata de un antecedente y no de una arquitectura neuronal seleccionada para este TT.
+Goldwaser y Thielscher estudiaron el aprendizaje por refuerzo profundo en GGP \cite{Goldwaser2020DRLGGP}. Su modelo recibe valores de nodos de una PropNet y construye automáticamente capas completamente conectadas, con salidas de política y valor por rol. Los autores explican que las convoluciones requieren un orden geométrico que GDL no proporciona necesariamente. El entrenamiento utiliza autojuego y MCTS; se trata de un antecedente y no de una arquitectura neuronal seleccionada para este TT.
 
-Student of Games, publicado por Schmid y colaboradores en 2023, combina búsqueda, aprendizaje por autojuego y razonamiento de teoría de juegos para estudiar Ajedrez, Go, póker y Scotland Yard \cite{Schmid2023StudentOfGames}. La publicación distingue configuraciones de entrenamiento y de evaluación. Sus recursos y tiempos experimentales no se presentarán como un requisito universal para ejecutar cualquier agente basado en ese enfoque. En este TT sirve como antecedente de generalidad algorítmica; su aprendizaje profundo no forma parte de la implementación comprometida.
+Student of Games, publicado por Schmid y colaboradores en 2023, combina búsqueda, aprendizaje por autojuego y razonamiento de teoría de juegos para estudiar Ajedrez, Go, póker y Scotland Yard \cite{Schmid2023StudentOfGames}. En este TT sirve como antecedente de generalidad algorítmica; su aprendizaje profundo no forma parte de la implementación comprometida.
 
 \section{Síntesis comparativa y posicionamiento del Trabajo Terminal}
 
@@ -196,7 +214,7 @@ Deep Blue \cite{Campbell2002DeepBlue} & Código nativo cableado & Alfa-beta espe
 \addlinespace
 AlphaZero \cite{Silver2018AlphaZero} & Reglas y codificación por dominio & MCTS + Redes profundas & Varios (info. perfecta) & Entrenamiento y evaluación con recursos distintos \\
 \addlinespace
-ClunePlayer \cite{Clune2007ClunePlayer} & Reglas lógicas (GDL) & Minimax con heurística aprendida & General GGP (info. perfecta) & Estación de trabajo estándar \\
+ClunePlayer \cite{Clune2007ClunePlayer} & Reglas lógicas (GDL) & Minimax con heurística automática & General GGP (info. perfecta) & Estación de trabajo estándar \\
 \addlinespace
 CadiaPlayer \cite{Finnsson2008CadiaPlayer} & Reglas lógicas (GDL) & MCTS con UCT sin heurística & General GGP (info. perfecta) & Estación de trabajo estándar \\
 \addlinespace
@@ -208,7 +226,7 @@ RBG \cite{Kowalski2019RBG} & Expresiones regulares & Búsqueda con autómatas fi
 \addlinespace
 Student of Games \cite{Schmid2023StudentOfGames} & Reglas y codificación por dominio & Búsqueda + Teoría de juegos & Perfecta e imperfecta & Configuraciones experimentales por juego \\
 \addlinespace
-\textbf{Presente TT (Propuesta)} & \textbf{Lenguaje declarativo (DSL/GDL)} & \textbf{Minimax / Alfa-Beta / MCTS desacoplado} & \textbf{General (información perfecta)} & \textbf{Estación de trabajo estándar} \\
+\textbf{Presente TT (Propuesta)} & \textbf{GDL (lenguaje declarativo)} & \textbf{Minimax con poda alfa-beta, desacoplado} & \textbf{General (información perfecta)} & \textbf{Estación de trabajo estándar} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -217,6 +235,6 @@ Del análisis se desprende dónde se ubica este Trabajo Terminal.
 
 Primero, se propone aplicar el principio de General Game Playing: el motor de decisión deberá operar sobre el modelo construido a partir de reglas externas, sin variables ni heurísticas codificadas para un dominio particular.
 
-Segundo, el TT se centrará en la interpretación declarativa y la búsqueda acotada. La comparación con AlphaZero y Student of Games no implica que sus costos de entrenamiento sean los mismos que los de tomar decisiones con un modelo entrenado. La generalidad operativa del sistema propuesto se comprobará conservando el núcleo y cambiando la descripción externa.
+Segundo, el TT se centrará en la interpretación declarativa y la búsqueda acotada. La generalidad operativa del sistema propuesto se comprobará conservando el núcleo y cambiando la descripción externa.
 
-Por último, se propone una representación interna consultable y una separación entre reglas y decisión. El lenguaje y los algoritmos definitivos requerirán justificar sus alternativas; la presencia de GDL, Minimax o MCTS en esta revisión no los convierte en decisiones de implementación. Con ello se busca fundamentar un agente general dentro del alcance documentado.
+Por último, se propone una representación interna consultable y una separación entre reglas y decisión. Entre las alternativas estudiadas, el diseño adopta GDL y Minimax con poda alfa-beta; MCTS se conserva como antecedente. Con ello se busca fundamentar un agente general dentro del alcance documentado.

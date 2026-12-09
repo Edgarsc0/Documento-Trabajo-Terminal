@@ -59,18 +59,18 @@ Para agrupar los estados que un jugador confunde entre sí hay que demostrar que
         \mathcal{O}_i(s) = \mathcal{O}_i(s)
     \end{equation*}
     Por tanto, $s \sim_i s$ para todo $s \in S$.
-    
+
 Un estado es indistinguible de sí mismo bajo la misma función de observación.
-    
+
     \item \textbf{Simetría ($\forall s, s' \in S : s \sim_i s' \implies s' \sim_i s$):}
     Sean $s, s' \in S$ tales que $s \sim_i s'$. Por definición, ambos estados producen la misma observación: $\mathcal{O}_i(s) = \mathcal{O}_i(s')$. En virtud de la simetría de la igualdad matemática, se tiene:
     \begin{equation*}
         \mathcal{O}_i(s') = \mathcal{O}_i(s)
     \end{equation*}
     lo que implica que $s' \sim_i s$.
-    
+
 La confusión es recíproca: si la vista de $s$ no permite descartar que el juego esté en $s'$, la vista de $s'$ tampoco permite descartar que esté en $s$.
-    
+
     \item \textbf{Transitividad ($\forall s, s', s'' \in S : (s \sim_i s' \land s' \sim_i s'') \implies s \sim_i s''$):}
     Sean $s, s', s'' \in S$ tales que $s \sim_i s'$ y $s' \sim_i s''$. Esto significa que:
     \begin{equation*}
@@ -81,7 +81,7 @@ La confusión es recíproca: si la vista de $s$ no permite descartar que el jueg
         \mathcal{O}_i(s) = \mathcal{O}_i(s'')
     \end{equation*}
     lo cual demuestra que $s \sim_i s''$.
-    
+
 Si $s$ se ve igual que $s'$ y $s'$ se ve igual que $s''$, los tres estados se ven idénticos para el jugador, y por tanto $s$ y $s''$ son indistinguibles.
 \end{enumerate}
 Al satisfacerse la reflexividad, simetría y transitividad, queda formalmente demostrado que $\sim_i$ es una relación de equivalencia sobre $S$. \hfill $\blacksquare$
@@ -131,6 +131,15 @@ En ese caso, cada observación efectivamente producida identifica un único esta
 \end{equation}
 Esta inversa no se extiende a observaciones ajenas a la imagen. En el modelo del proyecto se supondrá que el estado y los antecedentes públicos necesarios para aplicar las reglas están disponibles. La observación completa de esa representación se distinguirá de la definición sobre historias de la Ecuación~\eqref{eq:informacion-perfecta}.
 
+La Figura~\ref{fig:v4_cartas} da un ejemplo con cartas ocultas: la línea punteada encierra los nodos que el jugador 1 no distingue.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=151bp]{v4/cartas.png}
+\caption{Conjunto de información en un juego de información imperfecta.}
+\label{fig:v4_cartas}
+\end{figure}
+
 \subsection{Ejemplos comparativos}
 
 Dos ejemplos ayudan a ver la diferencia.
@@ -149,7 +158,7 @@ La Batalla Naval, en cambio, es de información imperfecta. Supongamos que el ju
 \end{equation}
 La clase de observación del jugador 2 tiene dos estados ($|C_2| = 2 > 1$). No sabe si el barco enemigo está en $(1,1)$ o en $(1,2)$ y se ve obligado a adivinar o a estimar probabilidades.
 
-La Figura \ref{fig:kuhn_information_sets} ilustra esquemáticamente esta distinción mediante clases de estados compatibles con observaciones inyectivas y no inyectivas. Es una ilustración de observación de estados, no un árbol de conjuntos de información sobre historias.
+La Figura \ref{fig:kuhn_information_sets} ilustra esquemáticamente esta distinción mediante clases de estados compatibles con observaciones inyectivas y no inyectivas.
 
 \begin{figure}[htbp]
 \centering
@@ -238,7 +247,7 @@ La Figura \ref{fig:kuhn_information_sets} ilustra esquemáticamente esta distinc
 \end{scope}
 
 \end{tikzpicture}
-\caption{Clases de estados compatibles con una observación. En (a), dos estados producen la misma observación y pertenecen a una clase no unitaria; en (b), la observación inyectiva identifica cada estado. La figura ilustra observación de estados, no conjuntos de información sobre historias.}
+\caption{Clases de estados compatibles con una observación. En (a), dos estados producen la misma observación y pertenecen a una clase no unitaria; en (b), la observación inyectiva identifica cada estado.}
 \label{fig:kuhn_information_sets}
 \end{figure}
 
@@ -247,7 +256,7 @@ La Figura \ref{fig:kuhn_information_sets} ilustra esquemáticamente esta distinc
 
 La información perfecta permite razonar sin incertidumbre sobre la historia observada en el nodo de decisión. En el modelo de estados del proyecto se conservarán el turno y los antecedentes necesarios para que las consultas $L_i(s)$, $T(s,\mathbf a)$ y $G_i(s)$ tengan argumentos suficientes. En Ajedrez, observar únicamente la colocación de piezas no sustituye los derechos de enroque ni los antecedentes requeridos por las reglas de repetición o captura al paso.
 
-El determinismo de $T$ es un supuesto adicional del alcance, independiente de la Ecuación~\eqref{eq:informacion-perfecta}. Por ello una acción conjunta legal producirá un único sucesor. El agente seguirá enfrentando incertidumbre estratégica sobre las acciones del rival y, si se estudia MCTS, podrá emplear muestreo aleatorio dentro de un juego de dinámica determinista.
+El determinismo de $T$ es un supuesto adicional del alcance, independiente de la Ecuación~\eqref{eq:informacion-perfecta}. Por ello una acción conjunta legal producirá un único sucesor. El agente seguirá enfrentando incertidumbre estratégica sobre las acciones del rival y, con MCTS, podría emplear muestreo aleatorio dentro de un juego de dinámica determinista.
 
 \section{General Game Playing}
 
@@ -260,7 +269,7 @@ De aquí se sigue algo para este Trabajo Terminal: no queremos un motor de Ajedr
 \section{Modelo formal de juego}
 \label{sec:modelo_formal_juego}
 
-Para el alcance adoptado, se utilizará un modelo de transición finito y determinista, inspirado en GGP clásico \cite{Genesereth2005GGP, GeneserethThielscher2014, Love2008GDL}. Las acciones conjuntas ofrecen una representación computacional uniforme; los turnos secuenciales se codificarán con acciones nulas de los roles inactivos. Esta representación no supone que los participantes del TT decidan simultáneamente.
+Para el alcance adoptado, se utilizará un modelo de transición finito y determinista, inspirado en GGP clásico \cite{Genesereth2005GGP, GeneserethThielscher2014, Love2008GDL}. Las acciones conjuntas ofrecen una representación computacional uniforme; los turnos secuenciales se codificarán con acciones nulas de los roles inactivos.
 
 \begin{definicion}{Juego en General Game Playing}{juego_ggp}
 Un juego formal $\Gamma$ es un sistema de transición de estados finito, determinista, síncrono y de información perfecta caracterizado por una tupla de ocho componentes \cite{Genesereth2005GGP, Love2008GDL, GeneserethThielscher2014}:
@@ -381,6 +390,15 @@ La evolución del juego en el tiempo la rige la función de transición determin
 \end{equation}
 que determina de forma única el estado sucesor $s' = T(s, \mathbf{a})$ que resulta de aplicar la acción conjunta $\mathbf{a} \in \mathbf{L}(s)$ sobre la configuración $s$. Dos propiedades la caracterizan. Es estrictamente determinista: a diferencia de los procesos estocásticos o del control continuo, evaluar las reglas produce un único estado resultante y no hay incertidumbre en la física del sistema. Y es reactiva y síncrona: el universo cambia solo como consecuencia de las decisiones conjuntas de los agentes, algo que en GDL se especifica con las reglas de deducción de hechos futuros \texttt{(next f)}.
 
+La Figura~\ref{fig:v4_transicion} muestra la transición del Gato cuando \texttt{x} marca el centro: se retiran dos hechos y se agregan dos.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=315bp]{v4/transicion.png}
+\caption{Transición de $s_0$ a $s_1$ en el Gato.}
+\label{fig:v4_transicion}
+\end{figure}
+
 \subsection{Conjunto de estados terminales (\texorpdfstring{$F$}{F})}
 
 El subconjunto $F \subseteq S$ marca las condiciones en las que termina una partida. Cuando el sistema llega a una configuración $s \in F$, la trayectoria se detiene: ya no se admiten más movimientos y se calculan los resultados finales. En los juegos de mesa, este conjunto incluye situaciones como el jaque mate, las tablas por repetición, una línea ganadora o el tablero lleno. En el motor lógico se verifica con el predicado \texttt{(terminal)}.
@@ -400,6 +418,15 @@ En los juegos adversariales de dos participantes y suma constante, como el Ajedr
     \label{eq:suma-constante}
 \end{equation}
 lo cual asegura el carácter competitivo de suma constante que exigen algoritmos como Minimax. Esta función se calcula con la relación lógica \texttt{(goal r v)}.
+
+La Figura~\ref{fig:v4_terminales} ejemplifica tres estados terminales del Gato con las utilidades de ambos jugadores.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=397bp]{v4/terminales.png}
+\caption{Estados terminales del Gato y sus utilidades.}
+\label{fig:v4_terminales}
+\end{figure}
 
 \subsection{Axiomas de admisibilidad y juegos bien formados}
 
@@ -476,6 +503,15 @@ Si en cualquier transición legal se pueden incorporar como máximo $c\ge1$ hech
 La desigualdad cuenta transiciones conjuntas. En Gato, para una línea fija de X, cada transición agrega a lo sumo una marca de X ($c=1$). Si falta una marca, se requiere al menos una transición; si es turno de O o este bloquea la línea, la cota puede ser poco informativa o el destino inalcanzable. No implica una victoria forzada ni se extiende sin justificar sus supuestos a cualquier condición terminal.
 
 En planificación, la \textbf{relajación de efectos negativos} elimina las listas de borrado de los operadores: los hechos añadidos no se destruyen \cite{BonetGeffner2001, HoffmannNebel2001FF}. Para tareas proposicionales STRIPS finitas y explícitas, comprobar alcanzabilidad en esa relajación es polinomial, pero obtener la longitud del plan relajado óptimo sigue siendo NP-hard. El óptimo relajado proporciona una cota inferior del costo original bajo esa relajación; aproximaciones eficientes como la extracción de planes de FF no garantizan en general admisibilidad \cite{HoffmannNebel2001FF}. Su traslado a reglas de juegos requiere justificar la representación, la relajación y el papel del adversario; no se considera una garantía general de GGP ni un algoritmo seleccionado para este proyecto.
+
+La Figura~\ref{fig:v4_distancia} muestra una trayectoria del Gato desde $s_0$ hasta un estado terminal.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=457bp]{v4/distancia.png}
+\caption{Una trayectoria del Gato en el grafo de estados.}
+\label{fig:v4_distancia}
+\end{figure}
 
 \subsection{Modelado síncrono de juegos por turnos alternados}
 \label{subsec:modelado_sincrono}
@@ -714,15 +750,15 @@ El cuarto bloque (Código \ref{lst:gdl_terminal_goal}) define el conjunto de est
 (<= terminal board_full)
 \end{lstlisting}
 
-Los cuatro bloques incluyen los auxiliares \texttt{line}, \texttt{open} y \texttt{board\_full}. Las líneas se restringen a los roles para que las casillas vacías no se interpreten como una victoria. La partida se detendrá al deducir \texttt{terminal}; las consultas de legalidad y transición se utilizarán únicamente mientras el estado actual no sea terminal. Es una especificación didáctica de Gato en GDL, no una prueba de que el intérprete del proyecto ya esté implementado ni una elección del lenguaje definitivo.
+Los cuatro bloques incluyen los auxiliares \texttt{line}, \texttt{open} y \texttt{board\_full}. Las líneas se restringen a los roles para que las casillas vacías no se interpreten como una victoria. La partida se detendrá al deducir \texttt{terminal}; las consultas de legalidad y transición se utilizarán únicamente mientras el estado actual no sea terminal.
 
 \section{GDL, Ludii y lenguajes de dominio específico}
 
 Describir un juego con GDL clásico es una opción entre varias. Otros lenguajes intentan que la escritura sea más cómoda sin perder expresividad ni volverse difíciles de implementar. Ludii es un caso claro: en vez de predicados lógicos habla de tableros, piezas y movimientos, más cerca de cómo piensa quien diseña juegos \cite{Soemers2024Ludii}.
 
-Comparar GDL con Ludii importa para este Trabajo Terminal porque obliga a tomar una decisión de arquitectura: implementar GDL completo, adoptar solo un subconjunto o diseñar un lenguaje de dominio específico (DSL) inspirado en ambos. GDL tiene una base académica sólida y una semántica lógica general, pero puede resultar pesado para un prototipo de alcance acotado. Ludii, por su parte, demuestra que un lenguaje puede seguir siendo general y ser más legible para quienes diseñan y desarrollan juegos.
+Comparar GDL con Ludii permite justificar la elección de lenguaje del proyecto. El diseño adopta GDL con \texttt{base} e \texttt{input}, por su base académica y semántica lógica, aunque su interpretación puede resultar costosa. Ludii, por su parte, muestra otra manera de expresar juegos mediante un lenguaje cercano a tableros, piezas y movimientos.
 
-Un DSL propio permitiría concentrarse en lo que el proyecto necesita: jugadores, estados, acciones, reglas de legalidad, transiciones, condiciones terminales y recompensas. Esta opción tendrá que justificarse formalmente, para que el lenguaje no termine siendo una colección de casos especiales. El criterio de diseño es que permita describir los juegos dentro del alcance definido: discretos, deterministas, por turnos y de información perfecta.
+La otra alternativa, un DSL propio, permitiría concentrarse en lo que el proyecto necesita: jugadores, estados, acciones, reglas de legalidad, transiciones, condiciones terminales y recompensas. Exigiría, sin embargo, definir y justificar formalmente su semántica para que el lenguaje no terminara siendo una colección de casos especiales, por lo que el diseño no la adopta. El criterio que debe cumplir el lenguaje elegido es que permita describir los juegos dentro del alcance definido: discretos, deterministas, por turnos y de información perfecta.
 
 \section{Intérprete y representación interna}
 
@@ -743,6 +779,15 @@ El problema es que el número de nodos crece muy rápido. Si un estado tiene un 
 
 Por la explosión combinatoria hay que limitar la búsqueda: el agente debe decidir cuánto explorar, qué ramas priorizar y cómo evaluar los estados que no son terminales. Aquí entran Minimax, la poda alfa-beta y Monte Carlo Tree Search, junto con funciones heurísticas que estiman qué tan bueno es un estado sin llegar hasta el final de la partida.
 
+La Figura~\ref{fig:v4_arbol} muestra que con tres acciones por estado cada nivel multiplica por tres el número de nodos.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=164bp]{v4/arbol.png}
+\caption{Crecimiento de un árbol de juego con $b=3$.}
+\label{fig:v4_arbol}
+\end{figure}
+
 \section{Minimax}
 
 Minimax es un algoritmo clásico para juegos adversariales de dos jugadores. Se apoya en el teorema minimax de von Neumann \cite{VonNeumann1928} y fue formulado para decidir en árboles de juego por Shannon \cite{Shannon1950} y, más tarde, por Russell y Norvig \cite{RussellNorvig2010}. La idea básica es suponer que un jugador trata de maximizar su utilidad mientras que el oponente trata de minimizarla, de modo que en el árbol los niveles se alternan entre decisiones de MAX y de MIN.
@@ -750,10 +795,10 @@ Minimax es un algoritmo clásico para juegos adversariales de dos jugadores. Se 
 \begin{definicion}{Función de valor Minimax y decisión óptima}{valor_minimax}
 En un juego formal de dos participantes ($R = \{r_1, r_2\}$) determinista, de información perfecta y suma constante \cite{VonNeumann1928, Shannon1950, RussellNorvig2010}, el \textbf{valor Minimax} $V(s)$ de un estado $s \in S$ desde la perspectiva de MAX ($r_1$) se define recursivamente como:
 \begin{equation}
-    V(s) = \begin{cases} 
-    G_1(s) & \text{si } s \in F \\ 
-    \max_{a \in L_1(s)} V(T(s, (a, \text{noop}))) & \text{si el turno corresponde a } r_1 \\ 
-    \min_{a \in L_2(s)} V(T(s, (\text{noop}, a))) & \text{si el turno corresponde a } r_2 
+    V(s) = \begin{cases}
+    G_1(s) & \text{si } s \in F \\
+    \max_{a \in L_1(s)} V(T(s, (a, \text{noop}))) & \text{si el turno corresponde a } r_1 \\
+    \min_{a \in L_2(s)} V(T(s, (\text{noop}, a))) & \text{si el turno corresponde a } r_2
     \end{cases}
     \label{eq:recurrencia-minimax}
 \end{equation}
@@ -830,6 +875,15 @@ Una función heurística estima qué tan favorable es un estado cuando no se pue
 En GGP el problema es evaluar sin saber de qué juego se trata. Se puede recurrir a rasgos estructurales: cuántas acciones legales hay (la movilidad), qué tan cerca se está de un estado terminal, cómo cambian las recompensas o qué resultados dan las simulaciones. Ninguno de estos rasgos funciona bien en todos los juegos; lo valioso es que ninguno presupone un dominio y, combinados, pueden aproximar una evaluación en un agente que no conoce el juego.
 
 Aquí está uno de los puntos más delicados del proyecto. Limitar la búsqueda obliga a decidir qué estados parecen mejores, pero ser generales impide escribir esa evaluación para un juego concreto. De ahí que las heurísticas generales y los métodos basados en simulación ocupen un lugar central en la fundamentación teórica del motor de decisión.
+
+La Figura~\ref{fig:v4_heuristica} ilustra el uso de una heurística $h$ en el límite de profundidad.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=148bp]{v4/heuristica.png}
+\caption{Evaluación heurística de estados no terminales.}
+\label{fig:v4_heuristica}
+\end{figure}
 
 \section{Monte Carlo Tree Search}
 
@@ -955,12 +1009,12 @@ Si existe un hijo sin visitas, se seleccionará uno de esos hijos antes de evalu
     \left[\frac{Q_{p(v)}(v')}{N(v')}+C\sqrt{\frac{\ln N(v)}{N(v')}}\right],\quad C>0.
     \label{eq:seleccion-uct}
 \end{equation}
-Aquí $Q_i(v')$ suma las recompensas normalizadas del rol $r_i$ en las simulaciones que visitaron $v'$. La media se toma desde la perspectiva del jugador activo en el padre, no siempre desde la raíz. Así ambos participantes buscan su propia utilidad. El parámetro $C$ regula la exploración y no se fija como decisión de implementación.
+Aquí $Q_i(v')$ suma las recompensas normalizadas del rol $r_i$ en las simulaciones que visitaron $v'$. La media se toma desde la perspectiva del jugador activo en el padre, no siempre desde la raíz. Así ambos participantes buscan su propia utilidad. El parámetro $C$ regula la exploración.
 \end{definicion}
 
-El primer sumando estima la utilidad media y el segundo favorece acciones poco visitadas. Con esta normalización, la elección $C=\sqrt{2}$ reproduce la forma usual de la cota UCB1 \cite{Auer2002UCB}; no se traslada sin ajuste a acumulados en la escala $[0,100]$. No se evalúan cocientes con cero visitas. En estados terminales no hay selección de sucesores; su utilidad se retropropaga.
+El primer sumando estima la utilidad media y el segundo favorece acciones poco visitadas. Con esta normalización, la elección $C=\sqrt{2}$ reproduce la forma usual de la cota UCB1 \cite{Auer2002UCB}; no se traslada sin ajuste a acumulados en la escala $[0,100]$. En estados terminales no hay selección de sucesores; su utilidad se retropropaga.
 
-UCT es un antecedente para la búsqueda por simulación. Sus resultados de consistencia dependen de las hipótesis del análisis, como el horizonte finito o descuento en el artículo original \cite{Kocsis2006UCT}; no aseguran una decisión óptima con un presupuesto finito ni determinan el algoritmo que se implementará.
+UCT es un antecedente para la búsqueda por simulación. Sus resultados de consistencia dependen de las hipótesis del análisis, como el horizonte finito o descuento en el artículo original \cite{Kocsis2006UCT}; no aseguran una decisión óptima con un presupuesto finito.
 
 \section{Aprendizaje por refuerzo y aprendizaje profundo}
 
@@ -982,7 +1036,7 @@ Goldwaser y Thielscher llevan ideas de aprendizaje por refuerzo profundo al cont
 
 Desarrollar un General Game Player exige integrar varias áreas de la inteligencia artificial y de las ciencias computacionales. Primero, una representación formal del juego que separe estados, acciones, transiciones, terminalidad y recompensas. Segundo, un lenguaje de descripción o DSL que exprese las reglas sin codificarlas directamente en el motor. Tercero, un intérprete que convierta esa descripción en una representación interna consultable. Y por último, un agente que elija acciones con algoritmos generales de búsqueda o simulación.
 
-Esa integración se organiza en un flujo desacoplado, que muestra la Figura \ref{fig:flujo_arquitectura_ggp}. El analizador léxico y sintáctico procesa el archivo de reglas externo y crea en memoria el modelo formal $\Gamma$. Sobre este modelo, el generador de estados resuelve consultas abstractas de legalidad, transiciones y condiciones terminales, y con eso el motor de decisión (Minimax, poda alfa-beta o MCTS) elige la mejor acción disponible $\mathbf{a}^*$ sin guardar conocimiento particular del dominio.
+Esa integración se organiza en un flujo desacoplado, que muestra la Figura \ref{fig:flujo_arquitectura_ggp}. El analizador léxico y sintáctico procesa el archivo de reglas externo y crea en memoria el modelo formal $\Gamma$. Sobre este modelo, el generador de estados resuelve consultas abstractas de legalidad, transiciones y condiciones terminales, y con eso el motor de decisión (Minimax con poda alfa-beta en el diseño adoptado) elige la mejor acción disponible $\mathbf{a}^*$ sin guardar conocimiento particular del dominio.
 
 \begin{figure}[htbp]
 \centering
@@ -1000,13 +1054,13 @@ Esa integración se organiza en un flujo desacoplado, que muestra la Figura \ref
 ]
 
 % Fila superior
-\node[extfile] (rules) {\textbf{Archivo de Reglas}\\(DSL / GDL externo)};
+\node[extfile] (rules) {\textbf{Archivo de Reglas}\\(GDL externo)};
 \node[coremod, right=of rules] (parser) {\textbf{Intérprete Sintáctico}\\Validación y análisis léxico};
 \node[datamod, right=of parser] (model) {\textbf{Modelo en Memoria $\Gamma$}\\$R, S, A, T, L, \{G_i\}, s_0, F$};
 
 % Fila inferior
 \node[actmod, below=1.3cm of rules] (action) {\textbf{Acción Seleccionada $\mathbf{a}^*$}\\Ejecución en tablero};
-\node[decmod, right=of action] (engine) {\textbf{Motor de Decisión}\\Minimax / Alfa-Beta / MCTS};
+\node[decmod, right=of action] (engine) {\textbf{Motor de Decisión}\\Minimax con poda alfa-beta};
 \node[coremod, right=of engine] (gen) {\textbf{Generador de Estados}\\$L_i(s)$, $T(s, \mathbf{a})$, terminales};
 
 \draw[arrow] (rules) -- node[above, font=\tiny] {Lectura} (parser);
@@ -1022,4 +1076,4 @@ Esa integración se organiza en un flujo desacoplado, que muestra la Figura \ref
 \label{fig:flujo_arquitectura_ggp}
 \end{figure}
 
-Lo que aporta este trabajo no es el mejor jugador de un juego en particular, sino una arquitectura desacoplada: el motor debe seguir igual cuando cambia la descripción del juego. Por eso el Gato sirve como caso funcional completo para validar el flujo de reglas, estados y terminalidad, y el Ajedrez como caso de mayor complejidad, cuyo diseño experimental (posiciones, oponente y métricas) está pendiente de definirse, como se detalla en la Sección~\ref{sec:metodologia_planeacion}. Con esta delimitación se puede estudiar la generalidad operativa sin confundir el prototipo con un motor especializado de competencia.
+Lo que aporta este trabajo no es el mejor jugador de un juego en particular, sino una arquitectura desacoplada: el motor debe seguir igual cuando cambia la descripción del juego. Por eso el Gato sirve como caso funcional completo para validar el flujo de reglas, estados y terminalidad, y el Ajedrez como caso de mayor complejidad, con las posiciones, partidas y métricas propuestas en la Sección~\ref{sec:metodologia_planeacion}. Con esta delimitación se puede estudiar la generalidad operativa sin confundir el prototipo con un motor especializado de competencia.

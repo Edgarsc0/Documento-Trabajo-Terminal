@@ -23,6 +23,15 @@ Todo lo demás queda fuera de la descripción por diseño. El conocimiento estra
 
 Conviene fijar desde ahora una distinción que recorre todo el capítulo. Un \emph{juego} es un objeto matemático abstracto: un conjunto de estados, unas funciones, un conjunto de terminales. Una \emph{descripción} es un objeto sintáctico finito: una secuencia de caracteres en un archivo. La relación entre ambos es la misma que hay entre un número y los numerales que lo escriben: ``$6$'', ``$\mathrm{VI}$'' y ``$110_2$'' son tres numerales distintos para un único número. De igual manera, habrá muchas descripciones distintas para un mismo juego, y una parte del análisis consiste en entender cuándo dos descripciones denotan el mismo juego.
 
+La Figura~\ref{fig:v4_lenguaje} separa lo que describe el archivo de lo que queda fuera por diseño.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=429bp]{v4/lenguaje.png}
+\caption{Alcance de un lenguaje de descripción de juegos.}
+\label{fig:v4_lenguaje}
+\end{figure}
+
 \subsection{Representación extensional y representación factorizada}
 
 La manera más ingenua de describir $\Gamma$ sería enumerarlo: listar uno por uno sus estados, escribir para cada estado sus acciones legales y para cada par estado--acción su sucesor. Esta forma de descripción se denomina representación explícita.
@@ -95,9 +104,18 @@ Cada condición tiene un propósito. La de inicio exige que toda partida empiece
 
 Una partida se define como secuencia de estados y no de acciones. En el Gato ambas descripciones son equivalentes, porque dos jugadas distintas desde un mismo estado marcan casillas distintas y producen sucesores distintos: la secuencia de estados determina la secuencia de jugadas y viceversa. En un juego en el que dos acciones distintas pudieran producir el mismo sucesor habría que distinguir entre ambas nociones.
 
+La Figura~\ref{fig:v4_partida} muestra una partida del Gato de longitud cinco.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=457bp]{v4/partida.png}
+\caption{Una partida del Gato: seis estados en orden.}
+\label{fig:v4_partida}
+\end{figure}
+
 \subsubsection{Conjuntos en que viven los estados y las partidas}
 
-La diferencia entre estados y partidas se comprende de forma muy intuitiva con una metáfora visual: un estado es una fotografía instantánea del tablero en un instante determinado, mientras que una partida es una película completa formada por la sucesión ordenada de esas fotografías desde el inicio hasta el desenlace. Esta distinción se refleja formalmente en el tipo de conjunto matemático que contiene a cada uno. Un estado es simplemente un conjunto de fluents, sin orden ni repeticiones, y por eso vive en el conjunto potencia del universo de fluents: $S \subseteq \mathcal P(\mathcal F)$, de modo que $|\mathcal P(\mathcal F)| = 2^{|\mathcal F|}$ es una cota superior del número de estados posibles (Ecuación~\eqref{eq:an_potencia}). Una partida, en cambio, es una secuencia estrictamente \emph{ordenada} de estados, y aquí el orden de las escenas sí importa: $(s_0, s_1, s_2)$ y $(s_0, s'_1, s_2)$ son partidas distintas aunque terminen en el mismo tablero final. Por esta razón, el conjunto potencia no sirve para contar partidas. El conjunto adecuado es el de las secuencias finitas de estados,
+La diferencia entre estados y partidas es la siguiente: un estado describe la configuración del juego en un instante, mientras que una partida es la sucesión ordenada de estados desde el inicio hasta el final. Esta distinción se refleja formalmente en el tipo de conjunto matemático que contiene a cada uno. Un estado es simplemente un conjunto de fluents, sin orden ni repeticiones, y por eso vive en el conjunto potencia del universo de fluents: $S \subseteq \mathcal P(\mathcal F)$, de modo que $|\mathcal P(\mathcal F)| = 2^{|\mathcal F|}$ es una cota superior del número de estados posibles (Ecuación~\eqref{eq:an_potencia}). Una partida, en cambio, es una secuencia estrictamente \emph{ordenada} de estados, y aquí el orden de las escenas sí importa: $(s_0, s_1, s_2)$ y $(s_0, s'_1, s_2)$ son partidas distintas aunque terminen en el mismo tablero final. Por esta razón, el conjunto potencia no sirve para contar partidas. El conjunto adecuado es el de las secuencias finitas de estados,
 \begin{equation}
     \operatorname{Part}(\Gamma) \;\subseteq\; S^* = \bigcup_{k \ge 0} S^{k+1},
     \label{eq:an_part_secuencias}
@@ -147,6 +165,37 @@ El juego denotado por la descripción del Gato tiene exactamente $5\,478$ estado
 Sumando, $|\operatorname{Reach}| = 1 + 9 + 72 + 252 + 756 + 1\,260 + 1\,520 + 1\,140 + 390 + 78 = 5\,478$. \hfill $\blacksquare$
 
 El mismo razonamiento cuenta los estados terminales. Para $k = 5$, son los $8 \cdot \binom{6}{2} = 120$ tableros en que \kw{x} completa una línea. Para $k = 6$, son los tableros alcanzables en que \kw{o} tiene línea: $8 \cdot 20 = 160$ elecciones, menos aquellas en que las tres \kw{x} forman también una línea, necesariamente paralela a la de \kw{o}; cada una de las $6$ filas y columnas tiene $2$ líneas paralelas, lo que da $160 - 12 = 148$. Para $k = 7$, son los $444$ tableros alcanzables en que \kw{x} tiene línea; para $k = 8$, los $168$ en que la tiene \kw{o}; y para $k = 9$, los $78$ tableros llenos, de los cuales $62$ son victorias de \kw{x} y $16$ empates. En total, $|F \cap \operatorname{Reach}| = 120 + 148 + 444 + 168 + 78 = 958$, con $626$ victorias de \kw{x}, $316$ de \kw{o} y $16$ empates.
+
+La Figura~\ref{fig:an_histograma_gato} resume ambos conteos según el número de marcas: los estados alcanzables llegan a su máximo con seis marcas, mientras que los terminales solo aparecen a partir de la quinta.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.15cm, y=0.0038cm, font=\footnotesize]
+    % k / alcanzables / etiqueta de alcanzables / terminales
+    \foreach \k/\r/\etr/\f in {
+        0/1/1/0, 1/9/9/0, 2/72/72/0, 3/252/252/0, 4/756/756/0,
+        5/1260/{1\,260}/120, 6/1520/{1\,520}/148, 7/1140/{1\,140}/444,
+        8/390/390/168, 9/78/78/78}
+    {
+        \draw[fill=gray!10] (\k-0.34,0) rectangle (\k+0.34,\r);
+        \draw[fill=gray!55] (\k-0.34,0) rectangle (\k+0.34,\f);
+        \node[above, font=\scriptsize] at (\k,\r) {$\etr$};
+        \node[below] at (\k,0) {$\k$};
+    }
+    \draw[-{Stealth}, thick] (-0.6,0) -- (9.7,0);
+    \node[below=14pt] at (4.5,0) {Número de marcas $k$};
+    % Valores de los estados terminales
+    \foreach \k/\f in {5/120, 6/148, 7/444, 8/168}
+        {\node[above, font=\scriptsize\bfseries] at (\k,\f) {$\f$};}
+    % Leyenda
+    \draw[fill=gray!10] (0,1420) rectangle (0.3,1500);
+    \node[right] at (0.35,1460) {Alcanzables $|R_k|$};
+    \draw[fill=gray!55] (0,1260) rectangle (0.3,1340);
+    \node[right] at (0.35,1300) {Terminales $|F_k|$};
+\end{tikzpicture}
+\caption{Estados alcanzables y terminales del Gato según el número de marcas $k$. Con nueve marcas, los $78$ estados alcanzables son todos terminales.}
+\label{fig:an_histograma_gato}
+\end{figure}
 
 La demostración muestra también por qué el conjunto potencia es una cota muy pobre en este caso. Cada restricción del juego reduce el número de configuraciones posibles:
 \begin{equation}
@@ -269,7 +318,7 @@ La comparación entre las filas $R_k$ y $H_k$ mide el efecto de las transposicio
 \subsubsection{Relación con la distancia entre estados: conteo de trayectorias}
 \label{subsubsec:an_trayectorias}
 
-Para comprender esta sección de manera muy simple, imagínese un mapa de caminos entre distintas posiciones del tablero: si queremos avanzar desde un estado inicial $s$ hasta alcanzar un estado meta $s'$, podemos hacernos dos preguntas fundamentales. La primera es: \emph{¿cuántas jugadas tiene el camino más corto para llegar?} A esa medida la llamamos **distancia** (el mínimo de pasos). La segunda pregunta es: \emph{¿cuántas rutas distintas existen para llegar a ese mismo desenlace?} A eso lo llamamos **conteo de trayectorias** (la cantidad de partidas diferentes que conducen a esa posición). Ambos conceptos estudian exactamente el mismo objeto matemático: el conjunto de secuencias de jugadas legales que unen dos configuraciones del juego. La distancia toma la menor longitud dentro de ese conjunto de caminos, mientras que el conteo de partidas mide su tamaño o cardinalidad.
+Entre un estado $s$ y un estado $s'$ interesan dos magnitudes: la \textbf{distancia}, que es el número mínimo de jugadas para llegar de uno a otro, y el \textbf{conteo de trayectorias}, que es el número de secuencias distintas de jugadas que los unen. Ambas se definen sobre el mismo conjunto de trayectorias legales: la distancia toma su menor longitud y el conteo, su cardinalidad.
 
 \begin{definicion}{Conjunto de trayectorias entre dos estados}{trayectorias}
 Para $s, s' \in S$ y $k \in \mathbb N_0$, sea $\operatorname{Tray}_k(s, s')$ el conjunto de secuencias $(s^{(0)}, \dots, s^{(k)})$ con $s^{(0)} = s$, $s^{(k)} = s'$, $s^{(j)} \notin F$ y $s^{(j+1)} = T(s^{(j)}, \mathbf a_j)$ para algún $\mathbf a_j \in \mathbf L(s^{(j)})$, para todo $0 \le j < k$. Son exactamente las trayectorias que intervienen en la Ecuación~\eqref{eq:distancia-dirigida}. Se define
@@ -291,9 +340,9 @@ con $\min \emptyset = \infty$, y el conjunto de partidas de la Definición~\ref{
     |\operatorname{Part}(\Gamma)| = \sum_{f \in F} |\operatorname{Tray}(s_0, f)|.
     \label{eq:an_part_tray}
 \end{equation}
-La unión es disjunta, y por eso las cardinalidades se suman, porque una trayectoria tiene un único estado final: dos trayectorias que terminan en estados distintos $f \neq f'$ son necesariamente distintas. Las cuatro condiciones de la Definición~\ref{def:partida} quedan absorbidas: el inicio, porque las trayectorias parten de $s_0$; el fin, porque $f \in F$; la continuidad y la legalidad, porque son parte de la definición de $\operatorname{Tray}$. En palabras sencillas: $d(s_0, f)$ es la longitud de la partida \emph{más corta} que termina en $f$, mientras que $|\operatorname{Tray}(s_0, f)|$ es el número de partidas \emph{distintas} que terminan en $f$.
+La unión es disjunta, y por eso las cardinalidades se suman, porque una trayectoria tiene un único estado final: dos trayectorias que terminan en estados distintos $f \neq f'$ son necesariamente distintas. Las cuatro condiciones de la Definición~\ref{def:partida} quedan absorbidas: el inicio, porque las trayectorias parten de $s_0$; el fin, porque $f \in F$; la continuidad y la legalidad, porque son parte de la definición de $\operatorname{Tray}$. Así, $d(s_0, f)$ es la longitud de la partida más corta que termina en $f$ y $|\operatorname{Tray}(s_0, f)|$ es el número de partidas distintas que terminan en $f$.
 
-\paragraph{Trayectorias desde todos los estados.} Una partida completa siempre arranca en el estado inicial $s_0$ y concluye en un estado terminal de victoria o empate. No obstante, durante el desarrollo del juego un agente suele encontrarse a la mitad del camino. Una **continuación** es precisamente eso: imagínese cargar una partida guardada en un turno intermedio y jugar desde esa posición hasta el desenlace. Formalmente, si en la Ecuación~\eqref{eq:an_part_tray} se reemplaza $s_0$ por un estado arbitrario y se reúnen las trayectorias que salen de todos los estados posibles, se obtiene el conjunto
+\paragraph{Trayectorias desde todos los estados.} Una partida completa siempre arranca en el estado inicial $s_0$ y concluye en un estado terminal de victoria o empate. No obstante, durante el desarrollo del juego un agente suele encontrarse a la mitad del camino. Una \textbf{continuación} es una secuencia de jugadas legales desde una de esas posiciones intermedias hasta un estado terminal. Formalmente, si en la Ecuación~\eqref{eq:an_part_tray} se reemplaza $s_0$ por un estado arbitrario y se reúnen las trayectorias que salen de todos los estados posibles, se obtiene el conjunto
 \begin{equation}
     \operatorname{Cont}(\Gamma) = \biguplus_{s \in S} \; \biguplus_{f \in F} \operatorname{Tray}(s, f),
     \label{eq:an_continuaciones}
@@ -356,7 +405,16 @@ donde $\top$ indica transposición. Multiplicar $C$ por $\mathbf 1_F$ suma, en c
 \end{equation}
 siempre que $s'$ sea alcanzable desde $s$. Para un estado terminal $f$, $d(s_0, f) = k(f)$ es su número de marcas, y $|\operatorname{Tray}(s_0, f)|$ es el número de órdenes en que pudieron colocarse sus marcas sin que la partida terminara antes. Los valores extremos lo ilustran. Para un estado terminal con cinco marcas, cualquier orden de las tres \kw{x} y las dos \kw{o} es válido, y $|\operatorname{Tray}(s_0, f)| = 3! \cdot 2! = 12$, el mínimo. Para un empate, en el que nadie formó línea en ningún momento, cualquier orden de las cinco \kw{x} y las cuatro \kw{o} es válido, y $|\operatorname{Tray}(s_0, f)| = 5! \cdot 4! = 2\,880$, el máximo. Al sumar sobre los $958$ estados terminales se obtiene, de acuerdo con la Ecuación~\eqref{eq:an_part_tray}, $|\operatorname{Part}| = 255\,168$. Al sumar en cambio $N(s)$ sobre los $5\,478$ estados alcanzables, según la Ecuación~\eqref{eq:an_part_cont}, se obtiene $|\operatorname{Cont}| = 987\,496$ continuaciones: casi cuatro veces el número de partidas, porque cada partida de longitud $k$ tiene $k+1$ colas y muchas colas son compartidas por partidas distintas. Estas cifras se obtuvieron con el mismo procedimiento de enumeración empleado para la Tabla~\ref{tab:an_gato_niveles}.
 
-Es fundamental destacar que esta elegante formulación matricial tiene un carácter estrictamente analítico y teórico, útil para unificar la distancia y el conteo de trayectorias en un marco matemático riguroso. Sin embargo, a nivel computacional y en la implementación real del software, construir, almacenar y operar matrices de adyacencia de miles de dimensiones resulta una tarea con un gasto computacional inasumible en memoria y tiempo de procesamiento. Por este motivo, el intérprete y el motor de decisión desarrollados en este proyecto no operan construyendo matrices completas ni invirtiendo sistemas lineales; en su lugar, exploran el juego de manera dinámica y hacia adelante conforme avanza la partida, valiéndose de tablas de transposición para reutilizar el cómputo de estados ya visitados sin sufrir la penalización de una representación global exhaustiva.
+Esta formulación matricial es de carácter analítico. Construir y operar matrices de adyacencia de miles de dimensiones tiene un costo de memoria y tiempo muy alto, por lo que el intérprete y el motor propuestos exploran el juego hacia adelante, conforme avanza la partida, y reutilizan los estados ya evaluados mediante tablas de transposición.
+
+La Figura~\ref{fig:v4_matriz} presenta el grafo y la matriz de adyacencia del juego de la resta; los nodos sombreados son terminales.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=166bp]{v4/matriz.png}
+\caption{Grafo y matriz de adyacencia del juego de la resta.}
+\label{fig:v4_matriz}
+\end{figure}
 
 \subsubsection{Comparación entre el número de partidas y el número de estados}
 \label{subsubsec:an_partidas_vs_estados}
@@ -372,7 +430,7 @@ Sea $\Gamma$ un juego que satisface la terminación y la jugabilidad. Para todo 
 \noindent\textbf{Demostración.} Como $s$ es alcanzable, por la Ecuación~\eqref{eq:an_reach_distancia} existe una trayectoria legal $(s_0, \dots, s)$, es decir, $\operatorname{Tray}(s_0, s) \neq \emptyset$. Si $s \in F$, esa trayectoria ya es una partida. Si $s \notin F$, se prolonga del siguiente modo: por la jugabilidad, cada $L_i(s)$ es no vacío, de modo que $\mathbf L(s) = \prod_i L_i(s) \neq \emptyset$ y existe al menos un sucesor $T(s, \mathbf a)$, que también es alcanzable. Se elige uno y se repite el razonamiento mientras el estado obtenido no sea terminal. Este proceso no puede continuar indefinidamente, porque produciría una sucesión infinita de estados alcanzables no terminales unidos por transiciones legales, lo que contradice la terminación (Definición~\ref{def:gdl_bien_formado}). Por lo tanto se alcanza un estado terminal tras un número finito de pasos, y la concatenación de la trayectoria inicial con la prolongación es una partida que contiene a $s$. \hfill $\blacksquare$
 
 \begin{teorema}{Relación entre el número de partidas y el número de estados}{partidas_vs_estados}
-Sea $\Gamma$ un juego que satisface la terminación y la jugabilidad, con $S = \operatorname{Reach}(\Gamma)$, longitud máxima de partida $\ell$ y factor de ramificación máximo $b$. Entonces:
+Sea $\Gamma$ un juego que satisface la terminación y la jugabilidad, con $S = \operatorname{Reach}(\Gamma)$, estado inicial no terminal $s_0\notin F$, longitud máxima de partida $\ell$ y factor de ramificación máximo $b$. Entonces:
 \begin{enumerate}
     \item \textbf{Cotas para las partidas:}
     \begin{equation}
@@ -393,6 +451,8 @@ Sea $\Gamma$ un juego que satisface la terminación y la jugabilidad, con $S = \
     \item \textbf{Ausencia de un orden general:} para cada $\ell \ge 1$ existen juegos bien formados con $|\operatorname{Part}(\Gamma)| = 1$ y $|S| = \ell + 1$, y juegos bien formados con $|\operatorname{Part}(\Gamma)| = 2^{\ell}$ y $|S| = 2\ell + 1$. Por lo tanto, ni $|\operatorname{Part}(\Gamma)| \le |S|$ ni $|\operatorname{Part}(\Gamma)| \ge |S|$ se cumple para todos los juegos.
 \end{enumerate}
 \end{teorema}
+
+Si $s_0\in F$, el juego termina en el estado inicial: $S=F=\{s_0\}$ y hay una sola partida de longitud cero. En ese caso el máximo que define $b$ no está definido, y la igualdad entre partidas y estados no requiere una transposición.
 
 \noindent\textbf{Demostración.}
 
@@ -471,6 +531,15 @@ Ajedrez (estimación) & -- & $\sim 10^{43}$ & $\sim 10^{120}$ & Las partidas dom
 \end{table}
 
 El teorema explica también por qué, en los juegos grandes, las partidas terminan dominando. Por la Ecuación~\eqref{eq:an_teo_cotas_part}, el número de partidas puede crecer como $b^{\ell}$, exponencialmente con la longitud, porque las elecciones de cada paso se \emph{multiplican}. Los estados, en cambio, se \emph{acumulan}: cada estado se cuenta una sola vez, sin importar cuántas historias lleven a él, y su número está acotado por el número de configuraciones posibles, como en la cadena de cotas~\eqref{eq:an_cadena_cotas}. Cuando las partidas son largas y muchas historias convergen en los mismos estados, como en el Gato y sobre todo en el Ajedrez, el producto supera con mucho a la suma. Cuando las partidas son cortas o casi no hay transposiciones, como en la cadena o en el juego de la resta, ocurre lo contrario. Para el motor de decisión la lección es la misma que se obtuvo de la Tabla~\ref{tab:an_gato_niveles}: explorar el grafo de estados con memoria de los estados visitados puede ser exponencialmente más barato que explorar el árbol de partidas.
+
+La Figura~\ref{fig:v4_part_estados} compara en escala logarítmica partidas y estados en el Gato y el Ajedrez.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=189bp]{v4/part_estados.png}
+\caption{Partidas frente a estados en el Gato y en el Ajedrez.}
+\label{fig:v4_part_estados}
+\end{figure}
 
 \subsubsection{Estimación para el Ajedrez}
 
@@ -573,7 +642,7 @@ A continuación, la secuencia lineal de fichas es recibida por el analizador sin
 
 La tercera etapa corresponde al validador de reglas, un módulo de análisis estático que examina el AST para garantizar que el programa denote un juego matemáticamente consistente y con un significado único antes de intentar simular cualquier partida. Este componente verifica que todas las reglas sean seguras —descartando variables libres o sueltas en las conclusiones que derivarían universos infinitos de hechos—, construye el grafo de dependencias entre relaciones para asegurar que la negación esté estratificada y libre de ciclos paradójicos, y comprueba que las relaciones reservadas se empleen exclusivamente en las posiciones y con los tipos permitidos. Cualquier infracción en este paso genera un mensaje de error descriptivo que detiene la carga, protegiendo al agente de descripciones defectuosas o incompletas.
 
-Finalmente, el programa validado queda disponible para el motor de inferencia y unificación, que actúa como el evaluador dinámico del sistema. Durante la partida, este componente resuelve en tiempo real las consultas que el motor de decisión formula sobre el estado de la partida. Al recibir la configuración del tablero actual codificada en hechos de \kw{true} y las jugadas ejecutadas por los jugadores con \kw{does}, el evaluador efectúa un proceso de unificación lógica y derivación por encadenamiento hacia adelante (\emph{forward chaining}), contrastando los hechos conocidos contra los patrones de las reglas. De esta forma determina con absoluta precisión qué movimientos son legales en cada instante mediante \kw{legal}, cómo evoluciona el estado del juego hacia el siguiente turno con \kw{next}, en qué momento se alcanza el desenlace de la partida a través de \kw{terminal} y cuál es la utilidad o puntaje obtenido por cada participante con \kw{goal}.
+Finalmente, el programa validado queda disponible para el motor de inferencia y unificación, que actúa como el evaluador dinámico del sistema. Durante la partida, este componente resuelve en tiempo real las consultas que el motor de decisión formula sobre el estado de la partida. Al recibir la configuración del tablero actual codificada en hechos de \kw{true} y las jugadas ejecutadas por los jugadores con \kw{does}, el evaluador efectúa un proceso de unificación lógica y derivación por encadenamiento hacia adelante (\emph{forward chaining}), contrastando los hechos conocidos contra los patrones de las reglas. De esta forma determina qué movimientos son legales en cada instante mediante \kw{legal}, cómo evoluciona el estado del juego hacia el siguiente turno con \kw{next}, en qué momento se alcanza el desenlace de la partida a través de \kw{terminal} y cuál es la utilidad o puntaje obtenido por cada participante con \kw{goal}.
 
 % ============================================================
 \section{Definición conceptual de un lenguaje de descripción de juegos}
@@ -591,7 +660,7 @@ Conceptualmente, un \textbf{lenguaje de descripción de juegos} se formaliza med
 donde $\Sigma$ es el alfabeto de caracteres permitidos; $K$ es el conjunto finito de palabras reservadas cuyo significado es fijo y no modificable; $\tau$ es el analizador léxico que segmenta el texto en fichas; $\mathcal G$ es la gramática libre de contexto que establece la estructura de las sentencias; $\mathcal W$ es el conjunto de programas válidos que satisfacen las restricciones lógicas y semánticas; $\mathfrak G$ es la clase de juegos formales que se pretende modelar; y $\sem{\cdot}$ es la función semántica que asocia a cada descripción válida su correspondiente modelo formal $\Gamma$.
 \end{definicion}
 
-En términos prácticos, esta tupla describe el recorrido que realiza cualquier archivo de reglas: el texto sobre el alfabeto $\Sigma$ se convierte en fichas mediante $\tau$, se valida con la gramática $\mathcal G$ para formar un programa, se depura con las restricciones de $\mathcal W$ para descartar anomalías y, finalmente, la semántica $\sem{\cdot}$ produce el modelo formal $\Gamma$ sobre el cual puede competir el motor de decisión. La composición de estas etapas define la interpretación global del archivo:
+Esta tupla describe el recorrido que realiza cualquier archivo de reglas: el texto sobre el alfabeto $\Sigma$ se convierte en fichas mediante $\tau$, se valida con la gramática $\mathcal G$ para formar un programa, se depura con las restricciones de $\mathcal W$ para descartar anomalías y, finalmente, la semántica $\sem{\cdot}$ produce el modelo formal $\Gamma$ sobre el cual puede competir el motor de decisión. La composición de estas etapas define la interpretación global del archivo:
 \begin{equation}
     \mathcal I_{\mathfrak L} = \sem{\cdot} \circ \pi \circ \tau \; : \; \Sigma^* \rightharpoonup \mathfrak G ,
     \label{eq:an_interpretacion}
@@ -602,7 +671,7 @@ la cual tiene éxito únicamente cuando el documento es léxicamente admisible, 
 
 Para que un lenguaje de descripción resulte idóneo en el ámbito de la inteligencia artificial general, debe satisfacer cuatro propiedades conceptuales esenciales que garantizan su utilidad práctica. En primer lugar, la \textbf{corrección} (\textit{soundness}) asegura que toda descripción válida admitida por el lenguaje denote sin excepción un juego formal legítimo y bien estructurado dentro de la clase objetivo. En segundo lugar, la \textbf{universalidad o completitud} exige que el lenguaje sea capaz de modelar cualquier juego perteneciente a dicha clase, admitiendo al menos una descripción válida para cada estructura de juego posible, módulo isomorfismo. En tercer lugar, la \textbf{efectividad computacional} garantiza que las consultas requeridas por el motor de decisión —tales como conocer el estado inicial, verificar la legalidad de una acción o calcular el siguiente estado— sean efectivamente computables en tiempo finito mediante algoritmos deterministas. Por último, la \textbf{concisión} (\textit{succinctness}) permite especificar juegos con espacios de estados astronómicos mediante un conjunto compacto de reglas declarativas, evitando la necesidad de tabular configuraciones de manera explícita.
 
-La efectividad es un requisito innegociable para este proyecto, pues un agente autónomo no puede competir en un entorno cuyas reglas no pueda evaluar de manera computable. Asimismo, la universalidad cobra sentido cuando se aclara bajo qué criterio dos juegos aparentemente distintos representan la misma experiencia estratégica. Cuando dos descripciones únicamente difieren en los nombres asignados a las casillas, a las piezas o a los roles, para efectos del razonamiento se trata del mismo juego; esta equivalencia se formaliza con precisión mediante la noción de isomorfismo restringido a la parte alcanzable.
+La efectividad es un requisito indispensable para este proyecto, pues un agente autónomo no puede competir en un entorno cuyas reglas no pueda evaluar de manera computable. Asimismo, la universalidad cobra sentido cuando se aclara bajo qué criterio dos juegos aparentemente distintos representan la misma experiencia estratégica. Cuando dos descripciones únicamente difieren en los nombres asignados a las casillas, a las piezas o a los roles, para efectos del razonamiento se trata del mismo juego; esta equivalencia se formaliza con precisión mediante la noción de isomorfismo restringido a la parte alcanzable.
 
 \begin{definicion}{Estados alcanzables}{alcanzables}
 Dado un juego $\Gamma$, el conjunto de \textbf{estados alcanzables} $\operatorname{Reach}(\Gamma)$ es el menor conjunto $X \subseteq S$ que satisface
@@ -656,7 +725,7 @@ y cuyo subíndice se omite cuando no hay ambigüedad. Esta sección cubre las cu
 
 \subsection{Fundamentos sintácticos en KIF y en las expresiones simbólicas}
 
-La sintaxis de GDL no se inventó desde cero. Es un fragmento del \textit{Knowledge Interchange Format} (KIF), un lenguaje desarrollado en Stanford para intercambiar conocimiento lógico entre sistemas \cite{GeneserethFikes1992KIF}, y KIF a su vez adopta la notación de \emph{expresiones simbólicas} o S-expresiones de LISP \cite{McCarthy1960}. Una S-expresión es o bien un símbolo atómico o bien una lista de S-expresiones entre paréntesis, con el primer elemento en posición de operador. Por eso en GDL no se escribe $\text{legal}(x, \text{noop})$ sino \kw{(legal x noop)}: notación prefija, completamente parentizada y sin comas. La ventaja práctica es que el análisis léxico y sintáctico se vuelve trivialmente sencillo; la desventaja es la legibilidad para quien no está acostumbrado. La literatura posterior de GGP emplea también una notación infija al estilo de Prolog para las mismas reglas \cite{GeneserethThielscher2014}, lo que confirma que la notación concreta es accidental: lo esencial vive en el nivel abstracto de la Tabla~\ref{tab:an_niveles}.
+La sintaxis de GDL no se inventó desde cero. Es un fragmento del \textit{Knowledge Interchange Format} (KIF), un lenguaje desarrollado en Stanford para intercambiar conocimiento lógico entre sistemas \cite{GeneserethFikes1992KIF}, y KIF a su vez adopta la notación de \emph{expresiones simbólicas} o S-expresiones de LISP \cite{McCarthy1960}. Una S-expresión es o bien un símbolo atómico o bien una lista de S-expresiones entre paréntesis, con el primer elemento en posición de operador. Por eso en GDL no se escribe $\text{legal}(x, \text{noop})$ sino \kw{(legal x noop)}: notación prefija, completamente parentizada y sin comas. La ventaja práctica es que el análisis léxico y sintáctico se vuelve sencillo; la desventaja es la legibilidad para quien no está acostumbrado. La literatura posterior de GGP emplea también una notación infija al estilo de Prolog para las mismas reglas \cite{GeneserethThielscher2014}, lo que confirma que la notación concreta es accidental: lo esencial vive en el nivel abstracto de la Tabla~\ref{tab:an_niveles}.
 
 \subsection{Alfabeto y especificación léxica}
 
@@ -696,6 +765,15 @@ El conjunto de tokens es $\mathit{Tok} = \{\kw{(}, \kw{)}\} \cup \mathit{Id} \cu
 una secuencia de doce tokens. El comentario y los espacios han desaparecido. La función $\tau$ es parcial porque hay cadenas que no admiten segmentación: un \kw{?} aislado seguido de espacio no pertenece a ninguna categoría.
 
 Un detalle léxico tiene consecuencias semánticas importantes: GDL no tiene números. Los símbolos \kw{1}, \kw{2}, \kw{100} son identificadores sin más significado que el de ser distintos entre sí. No existe una operación de suma incorporada; si un juego necesita contar, debe definir la aritmética que use, típicamente mediante hechos de sucesor como \kw{(succ 0 1)}. La única excepción parcial es el segundo argumento de \kw{goal}, que la especificación interpreta como un número entre $0$ y $100$ \cite{Love2008GDL}.
+
+La Figura~\ref{fig:v4_tokens} muestra los \emph{tokens} que produce el analizador léxico para una regla.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=457bp]{v4/tokens.png}
+\caption{Análisis léxico de una regla en GDL.}
+\label{fig:v4_tokens}
+\end{figure}
 
 \subsection{Signatura y sintaxis de términos, átomos y reglas}
 
@@ -747,8 +825,6 @@ donde $s/k$ abrevia ``símbolo $s$ de aridad $k$''. Las constantes \kw{0}, \kw{5
 \end{ejemplo}
 
 \subsection{Universo y base de Herbrand}
-
-Para comprender el universo y la base de Herbrand de forma intuitiva, conviene imaginarlos como el diccionario de sustantivos y el catálogo de oraciones del juego. En la semántica de la programación lógica, una descripción habla de sus propios términos sin suponer ningún dominio externo \cite{Lloyd1987}. El \textbf{universo de Herbrand} reúne todos los sustantivos y objetos con los que el juego puede operar (los jugadores, las coordenadas, los símbolos de las piezas), mientras que la \textbf{base de Herbrand} agrupa todas las afirmaciones o hechos atómicos concebibles que pueden construirse combinando esos objetos con las relaciones del juego (por ejemplo, afirmar que «la casilla $(1,1)$ contiene una marca \kw{x}»). Una \textbf{interpretación} es simplemente la decisión sobre cuáles de esas afirmaciones se consideran verdaderas en un momento dado de la partida y cuáles falsas.
 
 \begin{definicion}{Universo y base de Herbrand}{herbrand}
 El \textbf{universo de Herbrand} $U_\Lambda$ es el conjunto de todos los términos básicos construibles con $C$ y $\Phi$. La \textbf{base de Herbrand} $B_\Lambda$ es el conjunto de todos los átomos básicos $p(t_1, \dots, t_k)$ con $p \in \Pi$ y $t_j \in U_\Lambda$. Una \textbf{interpretación de Herbrand} es cualquier subconjunto $I \subseteq B_\Lambda$: los átomos de $I$ son verdaderos y todos los demás son falsos.
@@ -827,9 +903,18 @@ Las palabras reservadas viven, así, en $\mathit{Id} = \Delta^+$, el mismo conju
 
 \subsubsection{Relaciones reservadas de entrada, de salida y estáticas}
 
-Una manera directa y sumamente intuitiva de comprender las ocho relaciones reservadas del juego consiste en observar el ciclo de vida operativo de una partida o \emph{game loop}. Al arrancar el sistema, es indispensable conocer quiénes son los participantes (\kw{role}) y cómo se encuentra configurado el tablero en el instante inicial (\kw{init}). Posteriormente, en el transcurso de cada turno, el motor de juego le informa al evaluador cuáles son los hechos verdaderos en ese momento mediante \kw{true}, preguntándole de inmediato qué movimientos tiene permitidos cada participante a través de \kw{legal}. Una vez que los jugadores eligen sus decisiones, el entorno comunica esas elecciones usando \kw{does}, lo que habilita a las reglas de \kw{next} para deducir con exactitud cómo se transformará el escenario hacia el turno siguiente. Finalmente, tras cada jugada se comprueba si la partida ha alcanzado su desenlace con \kw{terminal} y, de ser así, qué puntuación o utilidad le corresponde a cada quien mediante \kw{goal}.
+Las ocho relaciones reservadas se entienden a partir del ciclo de una partida o \emph{game loop}. Al arrancar el sistema, es indispensable conocer quiénes son los participantes (\kw{role}) y cómo se encuentra configurado el tablero en el instante inicial (\kw{init}). Posteriormente, en el transcurso de cada turno, el motor de juego le informa al evaluador cuáles son los hechos verdaderos en ese momento mediante \kw{true}, preguntándole de inmediato qué movimientos tiene permitidos cada participante a través de \kw{legal}. Una vez que los jugadores eligen sus decisiones, el entorno comunica esas elecciones usando \kw{does}, lo que habilita a las reglas de \kw{next} para deducir con exactitud cómo se transformará el escenario hacia el turno siguiente. Finalmente, tras cada jugada se comprueba si la partida ha alcanzado su desenlace con \kw{terminal} y, de ser así, qué puntuación o utilidad le corresponde a cada quien mediante \kw{goal}.
 
 Esta visión secuencial aclara la asimetría fundamental que refleja la Tabla~\ref{tab:an_reservadas}. Las relaciones \kw{true} y \kw{does} nunca se \emph{definen} en la descripción: ninguna regla puede colocarlas en la cabeza. Son relaciones de \textbf{entrada}, cuyos hechos los suministra el motor desde fuera para formular una consulta: ``supón que el estado es $s$ y que los jugadores hicieron $\mathbf a$''. Las relaciones \kw{legal}, \kw{next}, \kw{terminal} y \kw{goal}, en cambio, son relaciones de \textbf{salida}: la descripción las define y el motor lee su valor. Las relaciones \kw{role}, \kw{init}, \kw{base} e \kw{input} son \textbf{estáticas}: se calculan una sola vez, sin estado ni acciones, al cargar el juego. Visto así, una descripción GDL funciona como una función que recibe un estado (y, en su caso, una acción conjunta) codificado en hechos de \kw{true} y \kw{does} y devuelve hechos de \kw{legal}, \kw{next}, \kw{terminal} y \kw{goal}. La Definición~\ref{def:juego_denotado} de la Sección~\ref{sec:an_semantica} convierte esta intuición en una definición.
+
+La Figura~\ref{fig:v4_entrada_salida} muestra las relaciones de entrada, de salida y estáticas durante una partida.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=361bp]{v4/entrada_salida.png}
+\caption{Relaciones reservadas en el ciclo de una partida.}
+\label{fig:v4_entrada_salida}
+\end{figure}
 
 \subsubsection{Declaración de dominios mediante \texorpdfstring{\kw{base}}{base} e \texorpdfstring{\kw{input}}{input}}
 \label{subsec:an_base_input}
@@ -914,6 +999,15 @@ La regla de legalidad de la acción nula se obtiene de $\langle\textit{sentencia
 donde cada paso $\Rightarrow$ reemplaza un no terminal por el lado derecho de una de sus producciones, y $\Rightarrow^{*}$ abrevia varios pasos seguidos. La derivación es ``por la izquierda'' porque en cada paso se reemplaza el no terminal situado más a la izquierda. Que la cadena final se haya obtenido de $\langle\textit{sentencia}\rangle$ prueba que pertenece al lenguaje de la gramática. La misma gramática deriva también la cadena \kw{(<= (legal ?p noop) (not (true (control ?p))))}, que omite \kw{(role ?p)}. Ambas son sintácticamente correctas; en la Sección~\ref{sec:an_restricciones} se verá que solo la primera es válida.
 \end{ejemplo}
 
+La Figura~\ref{fig:v4_ast} muestra el árbol de sintaxis abstracta de la regla de \texttt{noop}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=161bp]{v4/ast.png}
+\caption{Árbol de sintaxis abstracta de una regla.}
+\label{fig:v4_ast}
+\end{figure}
+
 \subsubsection{Restricciones contextuales y sintaxis abstracta}
 
 La gramática de la Tabla~\ref{tab:an_gramatica} tiene una limitación deliberada: la producción de $\langle\textit{átomo}\rangle$ y la de $\langle\textit{término}\rangle$ compuesto son idénticas en forma. La cadena \kw{(cell 1 1 b)} es un átomo si aparece directamente en el cuerpo de una regla y un término si aparece como argumento de \kw{true}. La gramática no sabe, por lo tanto, si \kw{cell} es una relación o una función; tampoco puede comprobar que un símbolo se use siempre con la misma aridad ni que una variable de la cabeza aparezca en el cuerpo. Estas son propiedades \emph{contextuales}: dependen de otras partes de la descripción y no pueden expresarse con una gramática libre de contexto. Por eso la Definición~\ref{def:ldj} separa $L(\mathcal G)$ de $\mathcal W$.
@@ -944,7 +1038,7 @@ Sea $\operatorname{vars}(X)$ el conjunto de variables que aparecen en una expres
 
 La Ecuación~\eqref{eq:an_seguridad} compara dos conjuntos de variables. Del lado izquierdo, la unión $\cup$ reúne las variables de la cabeza, las de todos los átomos negados (la gran unión $\bigcup_{\alpha \in B^-(\rho)}$ recorre cada átomo $\alpha$ del cuerpo negativo y junta sus variables) y las de todas las desigualdades. Del lado derecho se reúnen las variables de los átomos positivos del cuerpo. La inclusión $\subseteq$ exige que todo elemento del lado izquierdo esté también en el lado derecho. Aplicada a la regla de \kw{noop} del Código~\ref{lst:gdl_legal}, \kw{(<= (legal ?p noop) (role ?p) (not (true (control ?p))))}, el lado izquierdo es $\{\kw{?p}\} \cup \{\kw{?p}\} = \{\kw{?p}\}$ y el derecho es $\{\kw{?p}\}$, aportado por \kw{(role ?p)}; la inclusión se cumple y la regla es segura.
 
-La intuición es que los literales positivos son los únicos que \emph{generan} valores para las variables: para satisfacer \kw{(true (control ?p))}, la variable \kw{?p} debe tomar el valor de algún hecho existente, y los hechos existentes son finitos. Un literal negativo, en cambio, solo \emph{filtra}: \kw{(not (true (control ?p)))} es verdadero para infinitos valores de \kw{?p}, todos los términos del universo de Herbrand que no tienen el control. Si una variable solo aparece en literales negativos o en la cabeza, nada la acota. En términos sencillos para el desarrollador, la regla de seguridad impide que el motor de inferencia intente iterar sobre un universo infinito: anclar cada variable en al menos un predicado positivo garantiza que el software solo procese entidades reales, concretas y finitas.
+La intuición es que los literales positivos son los únicos que \emph{generan} valores para las variables: para satisfacer \kw{(true (control ?p))}, la variable \kw{?p} debe tomar el valor de algún hecho existente, y los hechos existentes son finitos. Un literal negativo, en cambio, solo \emph{filtra}: \kw{(not (true (control ?p)))} es verdadero para infinitos valores de \kw{?p}, todos los términos del universo de Herbrand que no tienen el control. Si una variable solo aparece en literales negativos o en la cabeza, nada la acota. La regla de seguridad impide que el motor de inferencia intente iterar sobre un universo infinito: anclar cada variable en al menos un predicado positivo garantiza que solo se procesen términos concretos en número finito.
 
 \begin{ejemplo}{Por qué la regla de \texttt{noop} incluye \texttt{(role ?p)}}{seguridad_noop}
 Considérese la variante insegura
@@ -956,7 +1050,7 @@ La variable \kw{?p} aparece en la cabeza y en un literal negativo, pero en ning�
 
 \subsection{Grafo de dependencias y estratificación}
 
-La negación por fallo introduce un problema que no tiene la lógica clásica: una regla puede depender de que otra \emph{no} se cumpla, y si esa dependencia es circular, el programa puede no tener un significado único. El concepto de estratificación resuelve de forma transparente el dilema del huevo y la gallina en la lógica computacional. Cuando una regla recurre a la negación, necesita que el hecho negado ya esté plenamente decidido. Si dos reglas dependieran negativamente una de la otra en un ciclo —por ejemplo, postulando que es el turno del jugador uno si no es el del jugador dos, y que es el turno del jugador dos si no es el del jugador uno—, el sistema caería en una ambigüedad insoluble, incapaz de decidir quién debe mover primero. La estratificación organiza las relaciones en niveles jerárquicos o pisos, asegurando que para evaluar una negación en el piso actual, todos los hechos relevantes del piso inferior ya hayan sido calculados exhaustivamente. La herramienta formal para detectarlo y garantizar este orden es el grafo de dependencias \cite{AptBlairWalker1988}.
+La negación por fallo introduce un problema que no tiene la lógica clásica: una regla puede depender de que otra \emph{no} se cumpla, y si esa dependencia es circular, el programa puede no tener un significado único. Cuando una regla recurre a la negación, necesita que el hecho negado ya esté plenamente decidido. Si dos reglas dependieran negativamente una de la otra en un ciclo —por ejemplo, postulando que es el turno del jugador uno si no es el del jugador dos, y que es el turno del jugador dos si no es el del jugador uno—, el sistema caería en una ambigüedad insoluble, incapaz de decidir quién debe mover primero. La estratificación organiza las relaciones en niveles jerárquicos o pisos, asegurando que para evaluar una negación en el piso actual, todos los hechos relevantes del piso inferior ya hayan sido calculados exhaustivamente. La herramienta formal para detectarlo y garantizar este orden es el grafo de dependencias \cite{AptBlairWalker1988}.
 
 \begin{definicion}{Grafo de dependencias}{grafo_dependencias}
 El \textbf{grafo de dependencias} de un programa $D$ es el grafo dirigido con aristas etiquetadas $\mathrm{DG}(D) = \langle \Pi, E^+ \cup E^- \rangle$ cuyos vértices son los símbolos de relación de $D$ y en el que hay una arista positiva $q \xrightarrow{+} p$ si $q$ es la relación de algún átomo de $B^+(\rho)$, y una arista negativa $q \xrightarrow{-} p$ si $q$ es la relación de algún átomo de $B^-(\rho)$, para alguna regla $\rho \in D$ cuya cabeza tiene relación $p$. Se dice que $p$ \textbf{depende} de $q$ si existe un camino dirigido de $q$ a $p$.
@@ -1042,7 +1136,7 @@ El grafo contiene el ciclo $\kw{turno\_x} \xrightarrow{-} \kw{turno\_o} \xrighta
 
 \subsection{Restricción de la recursión}
 
-GDL admite recursión, es decir, ciclos positivos en el grafo de dependencias, porque muchos juegos la necesitan: por ejemplo, para definir que una casilla es alcanzable por una torre si es adyacente a otra alcanzable y vacía. En términos prácticos para el desarrollador de software, la \textbf{restricción de la recursión} tiene un objetivo muy concreto: evitar desbordamientos de memoria causados por la creación de términos lógicos infinitos. En lenguajes como Prolog es habitual modelar secuencias infinitas anidando funciones (como definir que el sucesor de $X$ es $s(X)$); no obstante, en GDL, si una regla recursiva envolviera términos dentro de funciones sin freno, el compilador generaría objetos cada vez más largos en cada ciclo y colapsaría la memoria del agente. La especificación impone por ello una condición formal que asegura que los argumentos dentro de una llamada recursiva nunca crezcan en tamaño \cite{Love2008GDL}.
+GDL admite recursión, es decir, ciclos positivos en el grafo de dependencias, porque muchos juegos la necesitan: por ejemplo, para definir que una casilla es alcanzable por una torre si es adyacente a otra alcanzable y vacía. La \textbf{restricción de la recursión} tiene un objetivo muy concreto: evitar desbordamientos de memoria causados por la creación de términos lógicos infinitos. En lenguajes como Prolog es habitual modelar secuencias infinitas anidando funciones (como definir que el sucesor de $X$ es $s(X)$); no obstante, en GDL, si una regla recursiva envolviera términos dentro de funciones sin freno, el compilador generaría objetos cada vez más largos en cada ciclo y colapsaría la memoria del agente. La especificación impone por ello una condición formal que asegura que los argumentos dentro de una llamada recursiva nunca crezcan en tamaño \cite{Love2008GDL}.
 
 \begin{definicion}{Restricción de la recursión}{restriccion_recursion}
 Un programa $D$ satisface la \textbf{restricción de la recursión} si, para toda regla
@@ -1115,7 +1209,7 @@ Falta la componente central: la función $\sem{\cdot}$ que dice qué juego denot
 
 \subsection{Modelo estándar de un programa estratificado}
 
-Aunque la formalización teórica recurre a conceptos como operadores de consecuencia inmediata y puntos fijos sobre retículos, en la práctica de la ingeniería de software el modelo estándar representa un procedimiento de razonamiento hacia adelante (\emph{forward chaining}) sumamente natural. El intérprete arranca con un conjunto inicial de hechos conocidos —el estado actual alimentado mediante \kw{true} y las jugadas ejecutadas con \kw{does}— y procede a evaluar las reglas del programa. Cada vez que todas las condiciones del cuerpo de una regla se cumplen con hechos ya confirmados, la afirmación de la cabeza se deduce y se incorpora a la base de conocimiento como un nuevo hecho verdadero. Este ciclo de derivación se repite paso a paso y estrato por estrato hasta que ya no es posible derivar ningún hecho novedoso; en ese instante el sistema alcanza su estado estacionario o punto fijo, obteniendo la respuesta inequívoca a las consultas del juego.
+En términos operativos, el modelo estándar corresponde a un razonamiento hacia adelante (\emph{forward chaining}). El intérprete arranca con un conjunto inicial de hechos conocidos —el estado actual alimentado mediante \kw{true} y las jugadas ejecutadas con \kw{does}— y procede a evaluar las reglas del programa. Cada vez que todas las condiciones del cuerpo de una regla se cumplen con hechos ya confirmados, la afirmación de la cabeza se deduce y se incorpora a la base de conocimiento como un nuevo hecho verdadero. Este ciclo de derivación se repite paso a paso y estrato por estrato hasta que ya no es posible derivar ningún hecho nuevo; en ese instante el sistema alcanza su estado estacionario o punto fijo, obteniendo la respuesta a las consultas del juego.
 
 En términos precisos, sea $\mathrm{ground}(D)$ el conjunto de todas las instancias básicas de las reglas de $D$, obtenidas al sustituir sus variables por términos de $U_\Lambda$ de todas las maneras posibles. Una \textbf{sustitución} $\theta$ es una función finita de variables a términos; $X\theta$ denota el resultado de reemplazar en $X$ cada variable $v$ por $\theta(v)$. Por ejemplo, si $\theta = \{\kw{?r} \mapsto \kw 2, \kw{?c} \mapsto \kw 3\}$, donde $v \mapsto t$ se lee ``$v$ se reemplaza por $t$'', entonces $\kw{cell}(\kw{?r}, \kw{?c}, \kw b)\theta = \kw{cell}(\kw 2, \kw 3, \kw b)$. Una sustitución es \emph{básica} si todos los términos que asigna son básicos.
 
@@ -1133,13 +1227,13 @@ Para un conjunto de reglas $P$, un conjunto de átomos básicos $N$ (los que se 
 \end{equation}
 \end{definicion}
 
-Desglosado en términos prácticos, el operador $\mathbf T_{P,N}(I)$ funciona exactamente igual que el motor de reglas de un videojuego o una batería de instrucciones condicionales (\texttt{if-then}). Imagínese que disponemos de una libreta $I$ donde están apuntados todos los hechos confirmados en este momento. Cada regla lógica tiene la forma «si se cumple el cuerpo $B$, entonces concluye la cabeza $h$». Para que una regla se dispare y añada una conclusión concreta $h\theta$ a la libreta, el evaluador realiza tres comprobaciones elementales:
-en primer lugar, revisa las premisas positivas ($B^+\theta \subseteq I$), exigiendo que todo lo que la regla pide que sea verdad ya esté registrado en la libreta $I$;
+El operador $\mathbf T_{P,N}(I)$ aplica las reglas a un conjunto $I$ de hechos ya derivados. Para que una regla produzca una conclusión $h\theta$ se realizan tres comprobaciones:
+en primer lugar, revisa las premisas positivas ($B^+\theta \subseteq I$), exigiendo que todo lo que la regla pide que sea verdad esté en $I$;
 en segundo lugar, evalúa las premisas negativas ($B^-\theta \cap N = \emptyset$), asegurándose de que nada de lo que la regla prohíbe esté presente en el conjunto de hechos descartados $N$;
 y en tercer lugar, verifica las desigualdades sintácticas ($t\theta \neq u\theta$), confirmando que los términos que deben ser distintos no coincidan.
-Si se superan estas tres pruebas, el operador deriva la conclusión $h\theta$. En resumen, $\mathbf T_{P,N}(I)$ representa una sola «ronda de deducción»: toma lo que ya sabe ($I$), evalúa las reglas aplicables y genera en un solo paso todos los nuevos hechos que se desprenden directamente de ellos. Por ejemplo, si $I$ contiene $\kw{true}(\kw{control}(\kw x))$ y $\kw{true}(\kw{cell}(\kw 2, \kw 2, \kw b))$, la sustitución $\theta = \{\kw{?p} \mapsto \kw x, \kw{?r} \mapsto \kw 2, \kw{?c} \mapsto \kw 2\}$ satisface el cuerpo de la regla de legalidad, y el operador produce $\kw{legal}(\kw x, \kw{mark}(\kw 2, \kw 2))$.
+Si se superan estas tres pruebas, el operador deriva la conclusión $h\theta$. Cada aplicación de $\mathbf T_{P,N}$ es una ronda de deducción. Por ejemplo, si $I$ contiene $\kw{true}(\kw{control}(\kw x))$ y $\kw{true}(\kw{cell}(\kw 2, \kw 2, \kw b))$, la sustitución $\theta = \{\kw{?p} \mapsto \kw x, \kw{?r} \mapsto \kw 2, \kw{?c} \mapsto \kw 2\}$ satisface el cuerpo de la regla de legalidad, y el operador produce $\kw{legal}(\kw x, \kw{mark}(\kw 2, \kw 2))$.
 
-Para un $N$ fijo, $\mathbf T_{P,N}$ es monótono: saber más nunca permite derivar menos. En computación, la idea de un \emph{punto fijo} ($\Psi(I) = I$) simplemente describe el instante en que el sistema se estabiliza porque ya no se puede deducir absolutamente nada nuevo: es el momento en que las reglas dejan de producir hechos adicionales. El teorema de Knaster y Tarski garantiza formalmente que sobre un retículo completo este proceso siempre converge a un resultado único y bien determinado, denominado el \emph{menor punto fijo} $\operatorname{lfp}(\Psi)$ (\textit{least fixed point}) \cite{Lloyd1987}. Para los operadores de esta sección, ese punto fijo se obtiene aplicando el operador repetidamente a partir de los hechos conocidos:
+Para un $N$ fijo, $\mathbf T_{P,N}$ es monótono: saber más nunca permite derivar menos. Un \emph{punto fijo} ($\Psi(I) = I$) es un conjunto al que las reglas ya no agregan hechos nuevos. El teorema de Knaster y Tarski garantiza formalmente que sobre un retículo completo este proceso siempre converge a un resultado único y bien determinado, denominado el \emph{menor punto fijo} $\operatorname{lfp}(\Psi)$ (\textit{least fixed point}) \cite{Lloyd1987}. Para los operadores de esta sección, ese punto fijo se obtiene aplicando el operador repetidamente a partir de los hechos conocidos:
 \begin{equation}
     I_0 = \emptyset, \qquad I_{j+1} = \Psi(I_j), \qquad \operatorname{lfp}(\Psi) = \bigcup_{j \ge 0} I_j ,
     \label{eq:an_iteracion_lfp}
@@ -1638,7 +1732,7 @@ OpenSpiel & No aplica & Muy amplia & La del programa & Código fuente \\
 \label{sec:an_requisitos_lenguaje}
 % ============================================================
 
-El análisis anterior se traduce directamente en obligaciones para el intérprete de la Figura~\ref{fig:arquitectura_diseno}. Cualquiera que sea la decisión final sobre el lenguaje (GDL completo, un subconjunto o un DSL inspirado en él), la estructura de la Definición~\ref{def:ldj} debe conservarse, porque es la que garantiza que cada archivo aceptado denote un juego y que el motor pueda consultarlo. La Tabla~\ref{tab:an_requisitos} enumera los requisitos de análisis que se derivan, con su nivel de verificación y su fundamento formal; servirán como punto de partida para la especificación de requisitos y para el diseño de pruebas.
+El análisis anterior se traduce directamente en obligaciones para el intérprete de la Figura~\ref{fig:arquitectura_diseno}. El diseño adopta GDL con \kw{base} e \kw{input}, conforme a la estructura de la Definición~\ref{def:ldj}. La Tabla~\ref{tab:an_requisitos} enumera los requisitos de análisis que se derivan, con su nivel de verificación y su fundamento formal; servirán como punto de partida para la especificación de requisitos y para el diseño de pruebas.
 
 \begin{table}[htbp]
 \centering

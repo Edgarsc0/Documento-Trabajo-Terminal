@@ -1,9 +1,9 @@
-\chapter{Diseño}
+\chapter{Diseño}\label{ch:diseno}
 
 \section{Arquitectura conceptual propuesta}
 \label{sec:arquitectura_propuesta}
 
-La arquitectura de la Figura~\ref{fig:arquitectura_diseno} separará reglas, interpretación, representación, generación de sucesores y decisión mediante el modelo formal de la Sección~\ref{sec:modelo_formal_juego}. El contorno delimitará el núcleo reutilizable; las entradas y la coordinación de la partida quedarán fuera. Se trata de un diseño conceptual, sin fijar tecnología ni acreditar módulos implementados.
+La arquitectura de la Figura~\ref{fig:arquitectura_diseno} separa reglas, interpretación, representación, generación de sucesores y decisión mediante el modelo formal de la Sección~\ref{sec:modelo_formal_juego}. El contorno delimita el núcleo reutilizable; las entradas y la coordinación de la partida quedan fuera. Se trata de un diseño propuesto.
 
 \begin{figure}[p]
 \centering
@@ -15,12 +15,12 @@ La arquitectura de la Figura~\ref{fig:arquitectura_diseno} separará reglas, int
     consulta/.style={-{Stealth}, thick, draw=blue!65!black},
     etiqueta/.style={font=\footnotesize, align=center, fill=white, inner sep=2pt}
 ]
-\node[externo] (reglas) at (0,0) {\textbf{Reglas externas}\\Gato o Ajedrez\\GDL o subconjunto\\o DSL por definir};
+\node[externo] (reglas) at (0,0) {\textbf{Reglas externas}\\Gato o Ajedrez\\archivo GDL};
 \node[interno] (interprete) at (5.2,0) {\textbf{Intérprete}\\Análisis léxico\\y sintáctico\\Validación\\de restricciones};
 \node[interno] (modelo) at (10.4,0) {\textbf{Modelo interno $\Gamma$}\\Reglas y $s_0$\\Representación\\de estados};
 
 \node[externo] (accion) at (0,-4.2) {\textbf{Acción elegida $a_i^*$}\\Acción legal para el rol\\activo, si $s\notin F$};
-\node[interno, fill=orange!9] (motor) at (5.2,-4.2) {\textbf{Motor de decisión}\\Minimax / alfa-beta\\o MCTS / UCT\\(por seleccionar)\\Búsqueda si $s\notin F$};
+\node[interno, fill=orange!9] (motor) at (5.2,-4.2) {\textbf{Motor de decisión}\\Minimax con\\poda alfa-beta\\Búsqueda si $s\notin F$};
 \node[interno] (generador) at (10.4,-4.2) {\textbf{Consultas y generador}\\Acciones $L_i(s)$\\Sucesores $T(s,\mathbf a)$\\Terminalidad $s\in F$\\Utilidades $G_i(s)$};
 
 \node[externo] (aplicar) at (0,-10.0) {\textbf{Aplicación en la partida}\\Consultar $T(s,\mathbf a^*)$\\Actualizar turno};
@@ -61,7 +61,7 @@ La arquitectura de la Figura~\ref{fig:arquitectura_diseno} separará reglas, int
 \end{figure}
 
 \begin{enumerate}
-    \item \textbf{Descripción externa.} Cada archivo expresará roles, estado inicial, acciones, legalidad, transiciones, terminalidad y utilidades. La elección del lenguaje requerirá justificar expresividad, restricciones y costo de interpretación.
+    \item \textbf{Descripción externa.} Cada archivo expresará roles, estado inicial, acciones, legalidad, transiciones, terminalidad y utilidades. La elección de GDL se justifica al final de esta sección.
     \item \textbf{Intérprete.} Analizará la estructura y las restricciones semánticas acordadas. La descripción aceptada originará el modelo; el rechazo producirá un diagnóstico y detendrá la carga.
     \item \textbf{Modelo y generador.} El modelo conservará las reglas y la representación de estados; el generador resolverá consultas y construirá sucesores a solicitud del motor. La carga proporcionará $s_0$, sin materializar por anticipado todo el espacio de Ajedrez.
     \item \textbf{Motor y ciclo de decisión.} Recibirá estado actual, rol y presupuesto. Si el estado actual es terminal, reportará utilidades y finalizará la partida; en otro caso explorará sucesores y elegirá una acción legal. Los terminales hipotéticos solo servirán para valorar ramas.
@@ -69,59 +69,299 @@ La arquitectura de la Figura~\ref{fig:arquitectura_diseno} separará reglas, int
 
 La coordinación solicitará al generador la transición real $T(s,\mathbf a^*)$ del mismo modelo y recibirá el sucesor para actualizar el turno. Al cargar una descripción aceptada recibirá $s_0$; en los turnos posteriores utilizará el sucesor recibido. Para formar $\mathbf a^*$ se conservará la convención de acciones inactivas. Esta transición real se distinguirá de los sucesores hipotéticos de la búsqueda.
 
-Se estudiarán Minimax con alfa-beta y MCTS/UCT, con heurísticas generales y selección pendiente. El núcleo conservará sus componentes al cambiar el archivo, sin valores de piezas ni procedimientos particulares del dominio. La evaluación de la Sección~\ref{subsec:evaluacion_propuesta} registrará contadores y contrastará resultados con referencias externas, sin proporcionar sus respuestas al agente.
+El diseño adopta Minimax con poda alfa-beta y profundización progresiva, junto con una heurística de movilidad que compara las acciones legales de los participantes. El núcleo conservará sus componentes al cambiar el archivo, sin valores de piezas ni procedimientos particulares del dominio. La evaluación de la Sección~\ref{subsec:evaluacion_propuesta} contrastará resultados con referencias externas, sin proporcionar sus respuestas al agente.
 
-\section{Prototipos de interfaz aprobados}
+La búsqueda avanzará a uno, dos, tres niveles y así sucesivamente mientras haya tiempo, de modo que siempre exista una jugada lista al cumplirse el presupuesto de un segundo; además, recordará las posiciones que ya evaluó.
+
+Con turnos alternados, el rol que espera solo dispone de \texttt{noop} (Sección~\ref{subsec:modelado_sincrono}), por lo que no tiene sentido comparar las acciones de ambos roles en un mismo estado. La movilidad $m_i(s)$ de un rol $r_i$ se define como $|L_i(s')|$, donde $s'$ es el estado más reciente de la trayectoria que termina en $s$ en el que $L_i(s') \neq \{\text{noop}\}$. Para el agente $r_a$ y su rival $r_r$, un estado no terminal se valora como
+\begin{equation}
+    h_a(s) = 50 + 50\,\frac{m_a(s) - m_r(s)}{m_a(s) + m_r(s)}.
+    \label{eq:heuristica_movilidad}
+\end{equation}
+Si alguno de los dos roles aún no ha tenido el turno, $h_a(s)=50$. El valor queda entre 0 y 100, la misma escala de las utilidades de GDL, sin alcanzar los extremos; en los estados terminales se usa directamente $G_a(s)$. Como $h_a$ depende de la trayectoria, la memoria de posiciones evaluadas registrará, junto con el estado, la movilidad del rol que espera.
+
+Se prefiere alfa-beta sobre MCTS porque no usa azar, sus decisiones se comparan directamente con la solución exacta del Gato y su costo se mide con facilidad. En cuanto al lenguaje, GDL ofrece una especificación pública, una semántica precisa y descripciones de terceros con las que probar; GDL-II y GDL-III quedan fuera del alcance. El intérprete aplicará las reglas repetidamente hasta que no se derive ningún hecho nuevo, sin compilarlas a circuitos.
+
+\subsection{Recursos de cómputo}
+\label{subsec:recursos_computo}
+
+La Tabla~\ref{tab:recursos_computo} presenta los recursos propuestos para ejecutar el sistema. Son una estimación inicial para una estación de trabajo convencional, todavía sin medición, que se ajustará con las pruebas del prototipo.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Recursos de cómputo propuestos.}
+\label{tab:recursos_computo}
+\begin{tabularx}{\textwidth}{@{}L{3.6cm} Y Y@{}}
+\toprule
+\textbf{Recurso} & \textbf{Mínimo} & \textbf{Recomendado} \\
+\midrule
+Procesador & 64 bits, 4 núcleos & 64 bits, 6 núcleos o más \\
+Memoria RAM & 8~GB & 16~GB \\
+Tarjeta gráfica & No se requiere GPU dedicada & No se requiere GPU dedicada \\
+Almacenamiento libre & 2~GB & 5~GB \\
+Software & Java (JDK), Python con Tkinter & Además, \textit{python-chess} y Stockfish para la evaluación \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+No se requiere GPU porque el diseño usa búsqueda y no entrena ni evalúa redes neuronales. La memoria disponible limita sobre todo el número de posiciones que puede recordar la búsqueda. Como los tiempos y los nodos expandidos dependen del equipo, cada experimento registrará el procesador, la memoria, el sistema operativo y las versiones de software utilizadas.
+
+Como plataformas alternativas a la estación de trabajo se consideran Google Colab y entornos con GPU NVIDIA, locales o en la nube. Colab permitiría ejecutar el núcleo y las evaluaciones sin interfaz gráfica; la interfaz en Tkinter se usaría en un equipo local. El diseño actual no aprovecha la GPU, por lo que un entorno NVIDIA se emplearía por su procesador y memoria, y la GPU quedaría disponible solo para extensiones futuras. En Colab los recursos asignados pueden variar entre sesiones, así que los tiempos que se comparen deberán medirse en una misma plataforma y configuración.
+
+\subsection{Decisiones tecnológicas}
+
+Se propone usar GDL con las declaraciones \texttt{base} e \texttt{input}. La elección de tecnologías responde a la forma en que se usarán. Java permite programar en un solo proceso el intérprete y el motor, que lo consulta de manera continua, cuenta con colecciones basadas en \textit{hash} para los conjuntos de hechos, compila en tiempo de ejecución y es portable. Python se reserva para la interfaz y la evaluación porque dispone de \textit{python-chess} para contrastar reglas y comunicarse con Stockfish, y porque Tkinter forma parte de su distribución habitual. Los mensajes JSON por entrada y salida estándar separan ambos lenguajes sin montar un servidor de red y pueden leerse al depurar; en Java requerirán una biblioteca para su análisis. La evaluación directa de reglas se prefiere a compilar redes de proposiciones (\textit{PropNets}) porque es más sencilla de implementar y de verificar, a cambio de un mayor costo por consulta que deberá medirse. La movilidad se usa como heurística porque se obtiene de las acciones legales de cualquier juego, sin conocimiento del dominio, y fue uno de los rasgos empleados por ClunePlayer \cite{Clune2007ClunePlayer}.
+
+\section{Prototipos de interfaz}
+
+Las imágenes de los prototipos se generaron con una herramienta de inteligencia artificial para generación de imágenes, a partir de las especificaciones de los autores, quienes las revisaron y ajustaron.
 \label{sec:prototipos-interfaz}
 
-Las Figuras~\ref{fig:mockup-reglas}--\ref{fig:mockup-resultados} documentan prototipos visuales aprobados para comunicar cómo podría organizarse la interacción con el agente. Retoman los límites de responsabilidad de la arquitectura de la Figura~\ref{fig:arquitectura_diseno}: la interfaz recibe una descripción externa, muestra el estado de una partida y presenta la preparación o el reporte de una evaluación. No describen una interfaz implementada ni fijan una tecnología, la sintaxis definitiva de las reglas o el algoritmo de decisión. Los controles, estados y valores visibles son ilustrativos y no constituyen evidencia de ejecución.
+Las Figuras~\ref{fig:mockup-reglas}--\ref{fig:mockup-resultados} presentan prototipos visuales para comunicar cómo podría organizarse la interacción con el agente. Retoman los límites de responsabilidad de la arquitectura de la Figura~\ref{fig:arquitectura_diseno}: la interfaz recibe una descripción externa, muestra el estado de una partida y presenta la preparación o el reporte de una evaluación. Los controles, estados y valores visibles son ilustrativos.
 
 \paragraph{Carga y validación de reglas.}
-La Figura~\ref{fig:mockup-reglas} ilustra la entrada de una descripción externa mediante un archivo de ejemplo de Gato. La vista semántica hace explícitos los roles, el estado inicial, las acciones y la condición de fin; el panel lateral representa el resultado que se esperaría de validar roles, transición, terminalidad y utilidades. La leyenda ``descripción aceptada'' es un estado propuesto de la interfaz, no una afirmación de que exista ya un intérprete ni de que se haya elegido GDL, un subconjunto de GDL o un DSL propio.
+La Figura~\ref{fig:mockup-reglas} ilustra la entrada de una descripción externa mediante un archivo de ejemplo de Gato. La vista semántica hace explícitos los roles, el estado inicial, las acciones y la condición de fin; el panel lateral representa el resultado que se esperaría de validar roles, transición, terminalidad y utilidades.
 
 \begin{figure}[p]
     \centering
     \includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{mockups/mockup_reglas.png}
-    \caption{Prototipo aprobado de carga y revisión de una descripción externa de Gato. La validación y el contenido del archivo son ilustrativos; la sintaxis del lenguaje permanece por definir.}
+    \caption{Prototipo de carga y revisión de una descripción externa de Gato.}
     \label{fig:mockup-reglas}
 \end{figure}
 
 \paragraph{Partida de Gato.}
-La Figura~\ref{fig:mockup-gato} propone una vista para una partida entre dos agentes. Presenta el tablero, el turno activo, las acciones legales, un historial y el espacio reservado para la siguiente decisión. Con ello separa la visualización de la partida de las consultas que el motor deberá resolver sobre legalidad y transición. La posición pausada y sus acciones se muestran solo como ejemplo de interacción, sin acreditar que se generen a partir de reglas ejecutables.
+La Figura~\ref{fig:mockup-gato} propone una vista para una partida entre dos agentes. Presenta el tablero, el turno activo, las acciones legales, un historial y el espacio reservado para la siguiente decisión. Con ello separa la visualización de la partida de las consultas que el motor deberá resolver sobre legalidad y transición.
 
 \begin{figure}[p]
     \centering
     \includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{mockups/mockup_gato.png}
-    \caption{Prototipo aprobado de una partida de Gato entre agentes. El tablero, historial, acciones legales y próxima decisión representan un estado ilustrativo.}
+    \caption{Prototipo de una partida de Gato entre agentes.}
     \label{fig:mockup-gato}
 \end{figure}
 
 \paragraph{Partida de Ajedrez.}
-La Figura~\ref{fig:mockup-ajedrez} reutiliza la misma organización para Ajedrez: tablero, turno, acciones legales, historial y próxima decisión. Su propósito es hacer visible que la interfaz no queda ligada a la geometría ni a las piezas de un único dominio; el cambio de juego corresponderá a la descripción externa y al modelo interno. La posición inicial y las veinte acciones mostradas son datos visuales de ejemplo, no una prueba de que el agente ya soporte las reglas completas de Ajedrez.
+La Figura~\ref{fig:mockup-ajedrez} reutiliza la misma organización para Ajedrez: tablero, turno, acciones legales, historial y próxima decisión. Su propósito es hacer visible que la interfaz no queda ligada a la geometría ni a las piezas de un único dominio; el cambio de juego corresponderá a la descripción externa y al modelo interno.
 
 \begin{figure}[p]
     \centering
     \includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{mockups/mockup_chess.png}
-    \caption{Prototipo aprobado de una partida de Ajedrez entre agentes. La posición y las acciones son ilustrativas.}
+    \caption{Prototipo de una partida de Ajedrez entre agentes.}
     \label{fig:mockup-ajedrez}
 \end{figure}
 
 \paragraph{Preparación de la evaluación.}
-La Figura~\ref{fig:mockup-evaluacion} representa la configuración previa de una comprobación de primera jugada en Ajedrez. Distingue el banco de casos, las condiciones de ejecución y el criterio de comparación, de acuerdo con la propuesta de métricas de la Sección~\ref{subsec:evaluacion_propuesta}. Las 30 posiciones, una ejecución por posición y el presupuesto de 1000 ms son valores de ejemplo; el tamaño definitivo del banco, las repeticiones, el presupuesto y el protocolo de Ajedrez continúan sujetos a acuerdo. La indicación de que las respuestas pertenecen al evaluador preserva la separación entre referencia independiente y agente evaluado.
+La Figura~\ref{fig:mockup-evaluacion} representa la configuración previa de una comprobación de primera jugada en Ajedrez. Distingue el banco de casos, las condiciones de ejecución y el criterio de comparación, de acuerdo con la propuesta de métricas de la Sección~\ref{subsec:evaluacion_propuesta}. La indicación de que las respuestas pertenecen al evaluador preserva la separación entre referencia independiente y agente evaluado.
 
 \begin{figure}[p]
     \centering
     \includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{mockups/mockup_evaluacion.png}
-    \caption{Prototipo aprobado de preparación de una evaluación táctica de primera jugada en Ajedrez. Las cantidades, el presupuesto y el estado de ejecución son ilustrativos y no describen un experimento realizado.}
+    \caption{Prototipo de preparación de una evaluación táctica de primera jugada en Ajedrez.}
     \label{fig:mockup-evaluacion}
 \end{figure}
 
 \paragraph{Resultados de evaluación.}
-La Figura~\ref{fig:mockup-resultados} propone cómo reportar los indicadores definidos para la validación: acierto, tiempo por decisión, nodos expandidos, posiciones distintas, ejecuciones y detalle por caso. También conserva el motivo de terminación para que los tiempos agotados y otras incidencias permanezcan visibles en el registro. Los valores numéricos, los movimientos y el resumen de 4 de 5 casos son datos simulados; la figura no informa resultados experimentales ni selecciona un algoritmo de búsqueda.
+La Figura~\ref{fig:mockup-resultados} propone cómo reportar los indicadores definidos para la validación: acierto, tiempo por decisión, nodos expandidos, posiciones distintas, ejecuciones y detalle por caso. También conserva el motivo de terminación para que los tiempos agotados y otras incidencias permanezcan visibles en el registro. Los valores y movimientos mostrados son datos simulados.
 
 \begin{figure}[p]
     \centering
     \includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{mockups/mockup_resultados.png}
-    \caption{Prototipo aprobado del reporte de resultados de una evaluación. Las métricas y el detalle por caso muestran datos simulados, sin atribuir una ejecución real ni desempeño al agente.}
+    \caption{Prototipo del reporte de resultados de una evaluación. Datos simulados.}
     \label{fig:mockup-resultados}
 \end{figure}
+
+\section{Diagrama de clases}
+
+La Figura~\ref{fig:uml-arquitectura} presenta el diagrama de clases de la arquitectura propuesta. El proceso en Java contiene el núcleo reutilizable de la Figura~\ref{fig:arquitectura_diseno} (lectura de reglas, modelo y búsqueda) y, además, la coordinación de la partida y el canal de comunicación; la interfaz gráfica y el evaluador, en Python, se comunican con él únicamente por el canal JSON. Los atributos y las operaciones indican responsabilidades previstas, no firmas definitivas de código. El coordinador usa el mismo generador que el motor para aplicar la transición real.
+
+\begin{figure}[p]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  clase/.style={rectangle split,rectangle split parts=3,draw=blue!55!black,fill=blue!5,align=left,inner sep=4pt,font=\scriptsize,text width=3.4cm},
+  externo/.style={clase,draw=green!45!black,fill=green!7},
+  dep/.style={-{Straight Barb},dashed,thick,draw=blue!65!black},
+  asoc/.style={-{Straight Barb},thick,draw=blue!65!black},
+  comp/.style={{Diamond[length=3.2mm,width=2mm]}-,thick,draw=blue!65!black},
+  rotulo/.style={font=\scriptsize,fill=white,inner sep=1pt}
+]
+\node[externo] (interfaz) at (5.5,0) {\hfil\textbf{InterfazGrafica}
+  \nodepart{two} partidaVisible
+  \nodepart{three} cargarReglas()\\mostrarPartida()\\mostrarResultados()};
+\node[externo] (evaluador) at (11,0) {\hfil\textbf{Evaluador}
+  \nodepart{two} casos\\metricas
+  \nodepart{three} prepararCasos()\\compararRespuestas()\\registrarMetricas()};
+\node[externo] (descripcion) at (0,0) {\hfil «artefacto»\\\hfil\textbf{DescripcionGDL}
+  \nodepart{two} contenido};
+\node[clase] (canal) at (5.5,-4) {\hfil\textbf{CanalJSON}
+  \nodepart{two} entrada\\salida
+  \nodepart{three} recibirSolicitud()\\enviarRespuesta()};
+\node[clase] (interprete) at (0,-8.2) {\hfil\textbf{Interprete}
+  \nodepart{two} diagnosticos
+  \nodepart{three} analizarTexto()\\analizarSintaxis()\\validarReglas()\\construirModelo()};
+\node[clase] (coordinador) at (5.5,-8.2) {\hfil\textbf{CoordinadorPartida}
+  \nodepart{two} estadoActual: Estado\\turno
+  \nodepart{three} iniciarPartida()\\ejecutarTurno()\\finalizarPartida()};
+\node[clase,fill=orange!9] (motor) at (11,-8.2) {\hfil\textbf{MotorDecision}
+  \nodepart{two} presupuesto
+  \nodepart{three} seleccionarAccion()\\profundizar()\\podarAlfaBeta()};
+\node[clase] (modelo) at (0,-12.4) {\hfil\textbf{ModeloJuego}
+  \nodepart{two} roles\\reglas\\estratos
+  \nodepart{three} estadoInicial()};
+\node[clase] (generador) at (5.5,-12.4) {\hfil\textbf{GeneradorEstados}
+  \nodepart{two} modelo: ModeloJuego
+  \nodepart{three} accionesLegales()\\sucesor()\\esTerminal()\\utilidad()};
+\node[clase,fill=orange!9] (heuristica) at (11,-12.4) {\hfil\textbf{HeuristicaMovilidad}
+  \nodepart{two}
+  \nodepart{three} evaluar()};
+\node[clase] (estado) at (5.5,-16) {\hfil\textbf{Estado}
+  \nodepart{two} fluentes
+  \nodepart{three} contiene()};
+\node[clase,fill=orange!9] (memoria) at (11,-16) {\hfil\textbf{MemoriaPosiciones}
+  \nodepart{two} entradas
+  \nodepart{three} consultar()\\guardar()};
+\begin{scope}[on background layer]
+\node[draw=blue!55!black,dashed,rounded corners=5pt,inner sep=14pt,fit=(canal)(interprete)(coordinador)(motor)(modelo)(generador)(heuristica)(estado)(memoria)] (nucleo) {};
+\end{scope}
+\node[anchor=south west,font=\small\bfseries,text=blue!55!black] at (nucleo.south west) {Proceso en Java};
+\draw[dep] (interfaz) -- node[rotulo]{JSON} (canal);
+\draw[dep] (evaluador.south) |- node[rotulo,pos=0.25]{JSON} (canal.east);
+\draw[asoc] (canal) -- node[rotulo]{invoca} (coordinador);
+\draw[dep] (interprete) -- node[rotulo]{«lee»} (descripcion);
+\draw[dep] (coordinador) -- node[rotulo,above]{«usa»} (interprete);
+\draw[dep] (interprete) -- node[rotulo]{«crea»} (modelo);
+\draw[asoc] (coordinador) -- node[rotulo,above]{decide} (motor);
+\draw[asoc] (coordinador) -- node[rotulo]{usa} (generador);
+\draw[asoc] (motor.south west) -- node[rotulo]{usa} (generador.north east);
+\draw[comp] (motor) -- node[rotulo]{1} (heuristica);
+\draw[comp] (motor.east) -- ++(6mm,0) |- node[rotulo,pos=0.25]{1} (memoria.east);
+\draw[asoc] (generador) -- node[rotulo,above]{consulta} (modelo);
+\draw[dep] (heuristica) -- node[rotulo,above]{«usa»} (generador);
+\draw[dep] (generador) -- node[rotulo]{«crea»} (estado);
+\end{tikzpicture}%
+}
+\caption{Diagrama de clases de la arquitectura propuesta. Línea continua: asociación; discontinua: dependencia; rombo relleno: composición.}
+\label{fig:uml-arquitectura}
+\end{figure}
+
+\section{Diagrama de componentes}
+
+La Figura~\ref{fig:uml-componentes} agrupa las clases anteriores en componentes y muestra sus dependencias. La interfaz y el evaluador solo conocen el canal JSON, de modo que el núcleo puede ejecutarse sin interfaz gráfica; Stockfish se usa únicamente como referencia del evaluador y no interviene en las decisiones del agente.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  comp/.style={draw=blue!55!black,fill=blue!5,align=center,text width=2.9cm,minimum height=1.2cm,inner sep=4pt,font=\footnotesize},
+  ext/.style={comp,draw=green!45!black,fill=green!7},
+  dep/.style={-{Straight Barb},dashed,thick,draw=blue!65!black},
+  rotulo/.style={font=\scriptsize,fill=white,inner sep=1pt}
+]
+\node[ext] (ui) at (0,0) {«component»\\\textbf{Interfaz gráfica}\\Python, Tkinter};
+\node[ext] (eval) at (5,0) {«component»\\\textbf{Evaluador}\\Python, python-chess};
+\node[ext] (sf) at (10,0) {«component»\\\textbf{Stockfish}\\referencia externa};
+\node[comp] (canal) at (2.5,-2.7) {«component»\\\textbf{Comunicación}\\canal JSON};
+\node[comp] (partida) at (2.5,-5.2) {«component»\\\textbf{Partida}\\coordinador};
+\node[comp] (motor) at (7.5,-5.2) {«component»\\\textbf{Decisión}\\motor, heurística y memoria};
+\node[ext] (gdl) at (-2.5,-7.9) {«artifact»\\\textbf{Reglas}\\archivo GDL};
+\node[comp] (interprete) at (2.5,-7.9) {«component»\\\textbf{Intérprete}\\análisis y validación};
+\node[comp] (modelo) at (7.5,-7.9) {«component»\\\textbf{Modelo y generador}\\estados y consultas};
+\begin{scope}[on background layer]
+\node[draw=blue!55!black,dashed,rounded corners=5pt,inner sep=10pt,fit=(canal)(partida)(motor)(interprete)(modelo)] (nucleo) {};
+\end{scope}
+\node[anchor=north east,font=\footnotesize\bfseries,text=blue!55!black] at (nucleo.north east) {Proceso en Java};
+\draw[dep] (ui) -- (canal);
+\draw[dep] (eval) -- (canal);
+\draw[dep] (eval) -- node[rotulo]{UCI} (sf);
+\draw[dep] (canal) -- (partida);
+\draw[dep] (partida) -- (motor);
+\draw[dep] (partida) -- (interprete);
+\draw[dep] (partida) -- (modelo);
+\draw[dep] (motor) -- (modelo);
+\draw[dep] (interprete) -- node[rotulo]{lee} (gdl);
+\draw[dep] (interprete) -- node[rotulo]{crea} (modelo);
+\end{tikzpicture}
+\caption{Diagrama de componentes de la arquitectura propuesta. Las flechas discontinuas indican dependencia.}
+\label{fig:uml-componentes}
+\end{figure}
+
+\section{Diagrama de secuencia}
+
+La Figura~\ref{fig:uml-secuencia} describe un turno del agente, desde la solicitud de la interfaz hasta la respuesta. Se supone que las reglas ya se cargaron y que el estado actual no es terminal.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  part/.style={draw=blue!55!black,fill=blue!5,align=center,text width=2.1cm,minimum height=.8cm,font=\footnotesize\bfseries},
+  msg/.style={-{Stealth},thick},
+  ret/.style={-{Straight Barb},dashed,thick},
+  t/.style={font=\scriptsize,above,inner sep=2pt}
+]
+\foreach \x/\n/\txt in {0/ui/Interfaz,3.3/can/Canal JSON,6.6/coo/Coordinador,9.9/mot/Motor,13.2/gen/Generador}{
+  \node[part] (\n) at (\x,0) {\txt};
+  \draw[dashed,draw=gray] (\n.south) -- (\x,-10.2);
+}
+\draw[msg] (0,-1.2) -- node[t]{solicitar turno} (3.3,-1.2);
+\draw[msg] (3.3,-1.9) -- node[t]{ejecutarTurno()} (6.6,-1.9);
+\draw[msg] (6.6,-2.8) -- node[t]{seleccionarAccion()} (9.9,-2.8);
+\draw[draw=gray!70!black] (8.2,-3.4) rectangle (14.4,-6.2);
+\node[anchor=north west,draw=gray!70!black,font=\scriptsize,inner sep=2pt] at (8.2,-3.4) {loop [hay presupuesto]};
+\draw[msg] (9.9,-4.5) -- node[t]{legales, sucesor} (13.2,-4.5);
+\draw[ret] (13.2,-5.4) -- node[t]{resultados} (9.9,-5.4);
+\draw[ret] (9.9,-6.9) -- node[t]{acción elegida} (6.6,-6.9);
+\draw[msg] (6.6,-7.7) -- node[t,pos=.25]{sucesor($s$, $\mathbf a^*$)} (13.2,-7.7);
+\draw[ret] (13.2,-8.4) -- node[t,pos=.75]{$s'$} (6.6,-8.4);
+\draw[ret] (6.6,-9.2) -- node[t]{acción y $s'$} (3.3,-9.2);
+\draw[ret] (3.3,-9.9) -- node[t]{respuesta JSON} (0,-9.9);
+\end{tikzpicture}
+\caption{Diagrama de secuencia de un turno del agente.}
+\label{fig:uml-secuencia}
+\end{figure}
+
+\section{Generalidad y juegos de prueba}
+\label{sec:generalidad_juegos}
+
+\subsection{Generalidad del lenguaje}
+
+GDL no tiene palabras para tableros, piezas ni movimientos: solo reserva relaciones que corresponden a las componentes de $\Gamma$, y todo lo demás lo define cada archivo. Con ellas puede describirse cualquier juego finito, discreto, síncrono y de información perfecta \cite{Love2008GDL, GeneserethThielscher2014}. La generalidad del lenguaje es más amplia que el alcance del agente, que además exige los requisitos de la Sección~\ref{subsec:requisitos_juegos_entrada}.
+
+Para comprobar que el núcleo no depende de un juego se proponen dos pruebas: cargar el Gato y el Ajedrez con la misma versión compilada del núcleo, y renombrar de forma consistente las constantes y relaciones propias de un archivo, sin cambiar las palabras reservadas ni los valores de \texttt{goal}. El juego renombrado debe producir las mismas cifras de estados, jugadas y resultados.
+
+\subsection{Requisito extra: juego propio Rastro}
+\label{subsec:rastro}
+
+Rastro es un juego de bloqueo propuesto como requisito extra: se desarrollará solo si hay tiempo, y la validación comprometida no depende de él. Cada uno de los dos jugadores tiene una ficha en esquinas opuestas de un tablero de $4 \times 4$. En su turno mueve la ficha a una casilla vecina libre, incluidas las diagonales, y la casilla que abandona queda quemada para el resto de la partida. Pierde quien tiene el turno y no puede moverse. No hay azar ni información oculta, y no existe el empate.
+
+\lstinputlisting[language=GDL,style=gdlstyle,caption={Descripción en GDL del juego Rastro.},label={lst:rastro}]{juegos/rastro.gdl}
+
+La descripción se verificó por exploración exhaustiva con un evaluador auxiliar, distinto del intérprete que se desarrollará: tiene 81\,202 estados alcanzables, de los cuales 13\,642 son terminales, y 181\,690 partidas de a lo sumo 14 jugadas. Cumple la terminación, porque cada jugada quema una casilla; la jugabilidad; la meta funcional con suma 100, y la ganabilidad débil para ambos roles. Con juego óptimo gana el segundo jugador (\texttt{azul}). Las cifras de estados se contrastaron con una segunda implementación de las reglas que no usa GDL.
+
+\subsection{Tamaño de los juegos de prueba}
+
+La Tabla~\ref{tab:juegos_prueba} ordena los juegos por tamaño. Se considera grande un juego cuyo árbol no puede recorrerse completo dentro del presupuesto por jugada, de modo que el agente depende de la heurística. Además del Ajedrez, si hay tiempo podrá usarse una variante de Rastro en $6 \times 6$, obtenida al ampliar los índices del archivo y mover la ficha inicial de \texttt{azul}, cuyas cifras no se han calculado.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Juegos de prueba y su tamaño.}
+\label{tab:juegos_prueba}
+\begin{tabularx}{\textwidth}{@{}L{3.6cm} Y Y Y@{}}
+\toprule
+\textbf{Juego} & \textbf{Estados} & \textbf{Partidas} & \textbf{Uso} \\
+\midrule
+Gato & 5\,478 & 255\,168 & Verificación exacta \\
+Rastro $4 \times 4$ (extra) & 81\,202 & 181\,690 & Verificación de un juego propio \\
+Rastro $6 \times 6$ (extra) & Sin calcular & Sin calcular & Búsqueda limitada \\
+Ajedrez & $\sim 10^{43}$ & $\sim 10^{120}$ & Búsqueda limitada \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Criterios para que las jugadas no sean triviales}
+
+Como complemento de la Tabla~\ref{tab:umbrales_evaluacion}, se proponen criterios que distinguen al agente de uno que elige al azar. Se fijarán antes de medir:
+
+\begin{itemize}
+    \item En 100 partidas contra un agente aleatorio, alternando roles, no perder ninguna en el Gato y ganar al menos el 95\,\% en Rastro $4 \times 4$ si se desarrolla este requisito extra.
+    \item En 20 partidas de Ajedrez contra un agente aleatorio, obtener al menos el 80\,\% de los puntos.
+    \item Ejecutar el mate en una jugada en todas las posiciones de un banco preparado para ello.
+\end{itemize}

@@ -1,0 +1,46 @@
+;; Rastro (4x4): juego propio del TT 2027-A178
+(role rojo) (role azul)
+(indice 1) (indice 2) (indice 3) (indice 4)
+(succ 1 2) (succ 2 3) (succ 3 4)
+
+(init (en rojo 1 1))
+(init (en azul 4 4))
+(init (control rojo))
+
+;; Casillas vecinas, tambien en diagonal
+(<= (ady ?a ?b) (succ ?a ?b))
+(<= (ady ?a ?b) (succ ?b ?a))
+(<= (vecina ?f ?c ?g ?c) (ady ?f ?g) (indice ?c))
+(<= (vecina ?f ?c ?f ?d) (ady ?c ?d) (indice ?f))
+(<= (vecina ?f ?c ?g ?d) (ady ?f ?g) (ady ?c ?d))
+
+(<= (ocupada ?f ?c) (true (en ?p ?f ?c)))
+(<= (ocupada ?f ?c) (true (quemada ?f ?c)))
+(<= (libre ?f ?c) (indice ?f) (indice ?c) (not (ocupada ?f ?c)))
+(<= (puede ?p) (true (en ?p ?f ?c)) (vecina ?f ?c ?g ?d) (libre ?g ?d))
+
+(<= (legal ?p (mover ?g ?d))
+    (true (control ?p)) (true (en ?p ?f ?c))
+    (vecina ?f ?c ?g ?d) (libre ?g ?d))
+(<= (legal ?p noop) (role ?p) (not (true (control ?p))))
+
+;; La casilla que se abandona queda quemada
+(<= (next (en ?p ?f ?c)) (does ?p (mover ?f ?c)))
+(<= (next (en ?p ?f ?c)) (true (en ?p ?f ?c)) (not (true (control ?p))))
+(<= (next (quemada ?f ?c)) (true (control ?p)) (true (en ?p ?f ?c)))
+(<= (next (quemada ?f ?c)) (true (quemada ?f ?c)))
+(<= (next (control azul)) (true (control rojo)))
+(<= (next (control rojo)) (true (control azul)))
+
+;; Pierde quien tiene el turno y no puede moverse
+(<= atrapado (true (control ?p)) (not (puede ?p)))
+(<= terminal atrapado)
+(<= (goal ?p 0) (true (control ?p)) (not (puede ?p)))
+(<= (goal ?p 100) (role ?p) (true (control ?o)) (distinct ?p ?o) (not (puede ?o)))
+
+;; Dominios de fluents y acciones
+(<= (base (en ?p ?f ?c)) (role ?p) (indice ?f) (indice ?c))
+(<= (base (quemada ?f ?c)) (indice ?f) (indice ?c))
+(<= (base (control ?p)) (role ?p))
+(<= (input ?p (mover ?f ?c)) (role ?p) (indice ?f) (indice ?c))
+(<= (input ?p noop) (role ?p))
